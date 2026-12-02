@@ -66,11 +66,13 @@ $ lask run release --help
 | `lask secrets list \| check [fn]` | List the secret references in the environment; check that their stores can be reached and read. |
 | `lask check` | Static validation only. Nothing is evaluated, no image is pulled. |
 | `lask fmt [--check] [path...]` | Format the project's `.lask` files in place, listing the files it changed; `--check` changes nothing and fails if a file is not formatted (CI); `--stdin` formats standard input. |
-| `lask serve` | Language server (LSP). |
+| `lask lsp serve` | The language server (LSP), on stdin and stdout, as an editor starts it. `lask serve`, its former name, still starts it. |
+| `lask otel serve [--detach]` | A local viewer for the traces and logs of runs: Grafana, Tempo and Loki in one container, on `127.0.0.1` (Grafana on port 3000, OTLP on 4318); `--detach` leaves it running in the background. Nothing is kept once it stops. |
+| `lask otel stop` | Stop that viewer and remove it. |
 | `lask completion <shell>` | Emit a completion script (bash, zsh, fish). |
 | `lask version` | Print the version. |
 
-Options come **before** the function name — everything after it belongs to the function. `--module <path>` (default `main.lask` in the current directory or the nearest one above), `--output text\|json\|pretty-json` for what goes to stdout (default `json` for the result of `eval`, `text` otherwise), `--log-format text\|json` for what goes to stderr, `--arg-decode text\|json\|auto` (default `auto`), `--trace-id`, `--no-color`, `--confirm`. → [11.2](/reference/spec#112-function-invocation)
+Options come **before** the function name — everything after it belongs to the function. `--module <path>` (default `main.lask` in the current directory or the nearest one above), `--output text\|json\|pretty-json` for what goes to stdout (default `json` for the result of `eval`, `text` otherwise), `--log-format text\|json` for what goes to stderr, `--arg-decode text\|json\|auto` (default `auto`), `--trace-id`, `--no-color`, `--confirm`; and for `run`, `eval` and `cmd`, `--summary` to end the run with one row per command and how it ended, and `--otlp-endpoint <url>` to send its trace and logs to an OpenTelemetry collector (as does `OTEL_EXPORTER_OTLP_ENDPOINT`). → [11.2](/reference/spec#112-function-invocation)
 
 A task's signature is its command line. `-` maps to `_`, so `release(--dry_run = false)` is reachable as `lask run release --dry-run`, and `show_version` as `lask run show-version`. A function in a namespace the module re-exports, `export * as db from "./lib/db.lask"`, is named by its path as words or joined by `.`: `lask run db migrate` and `lask run db.migrate` both call it, through any number of namespaces, and `lask run db --help` lists what `db` holds. A `Bool` keyword parameter is a flag: on its own it is `true`, and it takes the next word as its value only when that is `true` or `false`.
 
@@ -152,6 +154,7 @@ Annotations are optional and inference fills the rest: a parameter with neither 
 class labelled<T> {                    // a bound you declare: method signatures,
   label(x: T): String                  // and defaults an instance may leave out
   labels(xs: Array<T>): String = join(map(xs, \(x) -> label(x)), " ")
+  shout: Function<T, String> = label >> to_upper  // a method written as a value
 }
 instance labelled<Number> { label(x) = "##{x}" }
 
@@ -166,7 +169,7 @@ instance<T: orderable> orderable<Array<T>> {   // parametric: every Array<X>
 tag<T: labelled>(x: T): String = label(x)      // a class is used as a bound
 ```
 
-An instance is for a type after aliases are expanded, so it belongs to the shape and not to the name. A program has one instance per class and type: a second, or one whose type overlaps another's, is `E-NAME-DUPLICATE`. Instances are declared in the class's module or in the project, never in a dependency, so `orderable` instances live in the project. `comparable` and `stringifiable` are closed, and `Number` and `String` are already `orderable`. The instance is chosen while the program is checked, from the types: the CLI picks it from the decoded arguments (a JSON object is a record type), and a generic function runs specialized at each type it is used at, `within` checked for each. A class bound goes on a top-level declaration, not on a local function. → [4.6](/reference/spec#46-classes-and-instances), [11.2](/reference/spec#112-function-invocation)
+An instance is for a type after aliases are expanded, so it belongs to the shape and not to the name. A program has one instance per class and type: a second, or one whose type overlaps another's, is `E-NAME-DUPLICATE`. Instances are declared in the class's module or in the project, never in a dependency, so `orderable` instances live in the project. `comparable` and `stringifiable` are closed, and `Number` and `String` are already `orderable`. The instance is chosen while the program is checked, from the types: the CLI picks it from the decoded arguments (a JSON object is a record type), and a generic function runs specialized at each type it is used at, `within` checked for each. A method may be written as a value, `m: Function<T, R>`, with a default that is any function value of that type, and an instance may define one as `m = e`. A class bound goes on a top-level declaration, not on a local function. → [4.6](/reference/spec#46-classes-and-instances), [11.2](/reference/spec#112-function-invocation)
 
 Conformance is small on purpose. Everything conforms to `Any`, and a member to its union. Containers and records follow their contents: `Array<String>` conforms to `Array<String | Null>`, and a `Record` to one with the same required and optional fields whose types it conforms to. A function conforms to one whose parameters conform to its own and whose result its result conforms to. Getting *out* of `Any` or a union takes a runtime check — `cast(v)` (fails on anything else) or `case` type dispatch (tests instead of failing). → [4.4](/reference/spec#44-type-semantics)
 
@@ -208,7 +211,7 @@ f(a, b, ...rest: Array<Number>, --opt: String = "x") = [a, b, rest, opt]
 
 Positional parameters are required and take no default. Keyword parameters (`--name`) are bound only by name — `f(1, opt = "y")` in the language, `--opt y` on the CLI. A keyword parameter with a default is optional; one without, `--target: String`, is required, and a call that leaves it out is an error. At most one variadic parameter, right after the positional ones; it collects what is left over, as `Array<T>`.
 
-Declaration order is enforced: positional, variadic, keyword. `f(x) = body` is sugar for `f = \(x) -> body`. Calling through a *function value* loses the parameter list: positional arguments only, every keyword parameter defaulted. A function with a required keyword parameter therefore cannot be used as a value, only called.
+Declaration order is enforced: positional, variadic, keyword. `f(x) = body` is sugar for `f = \(x) -> body`. At the top level, either form takes `within`. Either may also be written in a `do` block, without `within`, where a function is in scope after its statement and so does not call itself; one that does is declared at the top level. Calling through a *function value* loses the parameter list: positional arguments only, every keyword parameter defaulted. A function with a required keyword parameter therefore cannot be used as a value, only called.
 
 A declaration may bind type parameters before its parameter list ([Types](#types)); a default that mentions one must hold for every instantiation, so `--xs: Array<T> = []` is legal and `--y: T = 1` is not.
 
@@ -219,6 +222,7 @@ A declaration may bind type parameters before its parameter list ([Types](#types
 ```lask
 do {                          // sequence; the value is that of the last statement
   a = compute()               // a!!: String = ... marks a secret
+  pad(s: String): String = "[#{s}]"   // a local function: pad = \(s: String): String -> ...
   if (a == "") { fail(error(2, "empty")) }   // stops here; there is no return
   log(a)
   "done"
@@ -312,12 +316,13 @@ A table's `"."` is required, and the longest key wins. A path given `rw` or `ro`
 
 `volumes` mounts more: a host path (`"/srv/data:/data:ro"`), a path in the project directory (`"./cache:/root/.cache"`, which must stay inside it), or a named volume (`"lask-go-cache:/root/.cache"`).
 
-**Constraining it with `within`.** A function, or a whole module, can state the most its commands may reach, and `lask check` holds it to that before anything runs. → [10.11](/reference/spec#1011-access-constraints)
+**Constraining it with `within`.** A declaration, a function or a value, or a whole module, can state the most its commands may reach, and `lask check` holds it to that before anything runs. → [10.11](/reference/spec#1011-access-constraints)
 
 ```lask
 within { volumes: false }                      // the module: every declaration in it
 
 build() within { files: { ".": "ro", "dist": "rw" }, outbound: false } = $[node] npm run build
+node_version: String within { outbound: false } = $[node] node --version   // a value, too
 ```
 
 The fields are `files` (as `base_access` takes them), `volumes` (`false`, `true`, or the host paths and volumes allowed; only `true` admits a `./` path), `outbound` (`false`, `true`, or the `egress` entries allowed, as `["registry.npmjs.org:443"]`), `inbound` (`false`, `true`, or the host addresses a port may be published on, as `["127.0.0.1"]`), `secrets` (`false`, or the `!!` names a function's commands may be given, as `[token]`, and those only in `env`) and `runs` (`false`, or `["container"]` to keep commands off the host). A field left out is not bounded. `access Offline = { outbound: false, inbound: false }` names a constraint, written `within Offline`. `&` joins constraints, each checked as written: `within Offline & { files: "ro" }` refines a named one without copying it, and `access Sealed = Offline & Contained` names the result. A function's constraint can narrow its module's, never widen it. Every command a covered function can reach is checked, in any module, a library's included; `#local` exceeds any constraint, and so does a volume that gives what the host has: `/`, `/proc`, `/sys`, `/dev`, `/etc`, `/root`, `/boot`, the engine's socket or state, or a directory holding one, such as `/var/run`. An environment passed as an argument is checked at the call that passes it. What exceeds a constraint is `E-TYPE-WITHIN-EXCEEDED`; what cannot be known without running, such as an option read with `get_env`, is `E-TYPE-WITHIN-UNPROVEN`. `lask envs access` shows what each constraint finds.
