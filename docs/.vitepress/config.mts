@@ -131,6 +131,7 @@ export default defineConfig({
             { text: "Your first real task file", link: "/guide/first-task-file" },
             { text: "Core concepts", link: "/guide/concepts" },
             { text: "Running in CI", link: "/guide/ci" },
+            { text: "Seeing what ran", link: "/guide/observing-runs" },
             { text: "Troubleshooting", link: "/guide/troubleshooting" },
             { text: "Installation", link: "/guide/installation" },
           ],

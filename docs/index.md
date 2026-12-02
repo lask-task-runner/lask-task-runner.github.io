@@ -17,24 +17,24 @@ hero:
       link: https://github.com/lask-task-runner/lask
 
 features:
-  - title: One small file
-    details: A project is a <code>main.lask</code> in a small language with familiar syntax. Lask and a container engine are all it needs.
-    link: /guide/getting-started
-  - title: Checked before it runs
-    details: <code>lask check</code> verifies the whole file, from names and types to where each command runs, before anything runs. Your editor shows the same errors as you type.
-    link: /guide/concepts#check-sync-and-the-lock-file
-  - title: The same everywhere
-    details: Every command runs in the environment the file names, a container image pinned by digest unless it says otherwise, on a laptop and in CI alike.
-    link: /language/environments
   - title: Tasks are functions
     details: Tasks take typed arguments, call each other, and handle errors and concurrency in the language. Each one is also a command with its own <code>--help</code>.
     link: /language/functions
+  - title: Checked before it runs
+    details: <code>lask check</code> verifies the whole file, from names and types to where each command runs, before anything runs. Your editor shows the same errors as you type.
+    link: /guide/concepts#check-sync-and-the-lock-file
+  - title: Nothing else to install
+    details: A project is one <code>main.lask</code>. Every command runs in a container image pinned by digest, so Lask and a container engine are all a laptop or a CI runner needs, and both run the same thing.
+    link: /language/environments
+  - title: Bounds you can check
+    details: Nothing runs on the host unless the file says so. <code>within</code> states what a task may reach, from files and the network to secrets, and <code>lask check</code> refuses any command that could reach more, in a library too.
+    link: /guide/concepts#what-a-container-can-reach
+  - title: See what ran
+    details: Every command is logged, secrets masked. <code>--summary</code> ends a run with what ran and how it ended, and its trace and logs go to any OpenTelemetry backend, or to Grafana on your machine with <code>lask otel serve</code>.
+    link: /guide/observing-runs
   - title: Reusable
     details: Import tasks, and the environments they run in, from other projects. The lock file pins each one.
     link: /language/dependencies
-  - title: Safe by default
-    details: Nothing runs on the host unless the file says so, secrets stay out of the log, and what a task may reach can be declared and checked.
-    link: /guide/concepts#what-a-container-can-reach
 ---
 
 

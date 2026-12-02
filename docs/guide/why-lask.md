@@ -40,6 +40,38 @@ Containers can be locked down with run options such as `{network: "none", read_o
 
 Separately, `lask.json` can make a task such as `deploy` ask for a typed confirmation before it runs. That guards against running the wrong task by mistake; it is not a security boundary.
 
+### Bounds you can check
+
+`within` states the most a task's commands may reach: which files they may read or write, what the network may reach, which secrets they may be given, and whether they may run on the host. `lask check` follows every call, into libraries too, and refuses the project if any command could reach more, before anything runs:
+
+```lask
+node = #node:24.21.0-alpine3.24{
+  base_access: { ".": "ro", "dist": "rw" },
+  network: "none"
+}
+
+access Offline = { outbound: false, runs: ["container"] }
+
+build(): String within Offline & { files: { ".": "ro", "dist": "rw" } } =
+  $[node] npm run build
+```
+
+Take `network: "none"` off `node`, and the project no longer passes:
+
+```text
+main.lask:8:3-8:24: E-TYPE-WITHIN-EXCEEDED [static]: the network is "default", which within Offline of 'build' does not allow (outbound)
+```
+
+`lask envs access` shows, for each environment, what it can reach and what each constraint finds. See [Core concepts](./concepts#what-a-container-can-reach).
+
+### See what ran
+
+Every command is logged with the environment it ran in and a number that tells concurrent commands apart. `--summary` ends a run with one row per command and how it ended, which is what a CI log is read for afterwards. With `--otlp-endpoint`, or the standard `OTEL_EXPORTER_OTLP_ENDPOINT`, the run's trace and logs go to any OpenTelemetry backend: each function call and each command is a span, so you see what ran at the same time and where the time went. `lask otel serve` runs Grafana on your machine to look at them:
+
+![The trace of a release task in Grafana: test with go vet and go test side by side, then four builds running at the same time, each with its go build command.](/media/otel-trace.png)
+
+The log, the summary and what is sent are masked alike: a `!!` secret is `***` in each. See [Seeing what ran](./observing-runs).
+
 ## Not a CI service
 
 Lask is not a build system or a CI service. You keep GitHub Actions, GitLab CI or Jenkins for triggers, permissions and secrets, and your CI job calls `lask run`. The tasks themselves live in `main.lask`, so you can run them locally, and moving to another CI provider means rewriting one step. See [Running in CI](./ci).
