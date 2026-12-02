@@ -115,7 +115,7 @@ export default defineConfig({
           { text: "Discussions", link: `${REPO}/discussions` },
           {
             text: "VS Code extension",
-            link: "https://marketplace.visualstudio.com/items?itemName=ToruIkeda.vscode-lask",
+            link: "https://marketplace.visualstudio.com/items?itemName=ToruIkeda.lask",
           },
         ],
       },
