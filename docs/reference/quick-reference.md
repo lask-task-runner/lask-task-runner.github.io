@@ -146,6 +146,23 @@ Annotations are optional and inference fills the rest: a parameter with neither 
 
 `?` qualifies the key and the field's type qualifies the value: `a: String | Null` must be present and may be null, `a?: String` may be absent. A type parameter is opaque inside its own declaration — it conforms only to itself and `Any` — so a body may pass such a value around but not compare, order or interpolate one, unless a bound says so. `comparable` gives `==`, `stringifiable` gives `#{...}`, and `orderable` gives `sort`, `<` and `==` — not `#{...}`, which takes `<T: orderable + stringifiable>`: named bounds and classes join with `+`, and inference joins what a parameter's uses need. A type bound `<T: B>` admits what conforms to `B` and gives what `B` has, though `Any` gives nothing, and stands alone. Built-ins are bounded the same way (`sort<T: orderable>`), and a use outside a bound is `E-TYPE-BOUND`. → [4.2](/reference/spec#42-type-syntax)
 
+### Refinement types
+
+`Type where <condition>` puts a condition on the values of a type, with `it` for the value. It is written on the outermost type of an annotation or a type alias. To refine part of a type, such as an array's elements, name the refined type with an alias first.
+
+```lask
+type Port     = Number where it >= 1 && it <= 65535 && floor(it) == it
+type NonEmpty = String where length(it) > 0
+
+deploy(--port: Port = 8080, --replicas: Number where it > 0 = 1): String = "..."
+window(xs: Array<String>, start: Number where it <= size(xs)) = drop(xs, start)  // reads an earlier parameter
+bounded(x: Number, lo: Number): Number where it >= lo = max(x, lo)                // a result, in terms of the parameters
+ports: Array<Port> = [80, 443]                                                    // nested through an alias
+maybe: Port | Null = null
+```
+
+A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`). A condition uses only literals, `it`, earlier parameters, arithmetic, comparisons, `&& || !`, `? :`, and `length`, `size`, `floor`, `contains`, `contains_array` with a literal array, and `regex_test` with a literal pattern. → [4.7](/reference/spec#47-refinement-types)
+
 ### Classes and instances
 
 → [spec 4.6](/reference/spec#46-classes-and-instances)
@@ -520,6 +537,8 @@ Absence is reported two ways, deliberately: a function that returns a *position*
 - `for` takes an array, not a number and not a map.
 - Interpolating a `String | Null` is a type error — resolve it with `case` first.
 - `a?: T` and `a: T | Null` are different questions: the first is about the key, the second about the value.
+- A refinement (`Number where it > 0`) is checked as values come in, not proven: `lask check` refuses only a constant that breaks it, and anything else that breaks it fails when it runs.
+- `Array<Number where it > 0>` is a syntax error: the `>` of the comparison would close the type arguments. Name the refined type first: `type Pos = Number where it > 0`, then `Array<Pos>`.
 - A type parameter is opaque inside its own body: bound it (`<T: comparable>`), or take the operation you need on a `T` as an argument.
 
 ## Where to look next
