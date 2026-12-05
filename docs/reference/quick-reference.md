@@ -151,7 +151,7 @@ Annotations are optional and inference fills the rest: a parameter with neither 
 `Type where <condition>` puts a condition on the values of a type, with `it` for the value. It is written on the outermost type of an annotation or a type alias. To refine part of a type, such as an array's elements, name the refined type with an alias first.
 
 ```lask
-type Port     = Number where it >= 1 && it <= 65535 && floor(it) == it
+type Port     = Number where it >= 1 && it <= 65535 && is_integer(it)
 type NonEmpty = String where length(it) > 0
 
 deploy(--port: Port = 8080, --replicas: Number where it > 0 = 1): String = "..."
@@ -161,7 +161,9 @@ ports: Array<Port> = [80, 443]                                                  
 maybe: Port | Null = null
 ```
 
-A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`). A condition uses only literals, `it`, earlier parameters, arithmetic, comparisons, `&& || !`, `? :`, and `length`, `size`, `floor`, `contains`, `contains_array` with a literal array, and `regex_test` with a literal pattern. → [4.7](/reference/spec#47-refinement-types)
+A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`). A condition uses only literals, `it`, earlier parameters, arithmetic, comparisons, `&& || !`, `? :`, and `length`, `size`, `floor`, `is_integer`, `mod`, `contains`, `contains_array` with a literal array, and `regex_test` with a literal pattern.
+
+`lask check` also tries to prove each contract where a value enters it, with Z3 linked into `lask`. A contract that holds on no way it is reached is `E-TYPE-REFINEMENT`; one it cannot prove is the advisory `W-REFINEMENT-UNPROVEN`, with values under which it breaks when it finds some (`it does not when n is 0`). The prover knows that sums, differences and products of whole numbers are whole, and that `mod(a, b)` is `0` or has the sign of `b` and is smaller than it. The check at run time stays either way. → [4.7](/reference/spec#47-refinement-types)
 
 ### Classes and instances
 
@@ -500,7 +502,7 @@ publish(--tag: String = "latest"): String =
 
 | Group | Functions |
 | --- | --- |
-| Numbers | `add` `sub` `mul` `div` `mod` `abs` `floor` `ceil` `round` `min` `max` `sum` `pow` `sqrt` `clamp` |
+| Numbers | `add` `sub` `mul` `div` `mod` `abs` `floor` `ceil` `round` `is_integer` `min` `max` `sum` `pow` `sqrt` `clamp` |
 | Strings | `length` `concat` `trim` `to_lower` `to_upper` `split` `join` `replace` `contains` `starts_with` `ends_with` `index_of` `substring` `pad_start` `pad_end` `repeat` `lines` `to_string` `to_number` `regex_test` `regex_match` `regex_replace` |
 | Arrays | `map` `filter` `reduce` `for_each` `append` `concat_array` `size` `is_empty` `first` `last` `slice` `take` `drop` `reverse` `sort` `sort_by` `contains_array` `index_of_array` `find` `find_index` `every` `any` `flatten` `flat_map` `zip` `unique` `range` `enumerate` |
 | Maps | `get` `get_or` `has_key` `keys` `values` `set` `remove` `merge` `entries` `from_entries` `map_values` |
