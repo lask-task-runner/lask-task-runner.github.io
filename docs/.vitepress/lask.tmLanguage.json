@@ -150,6 +150,11 @@
           "match": "(?<=\\})\\s*(on)\\b",
           "captures": { "1": { "name": "keyword.other.lask" } }
         },
+        {
+          "comment": "`where` is a keyword only after the type of an annotation or a type alias, where it begins the condition of a refinement type (spec 3.3, 4.7).",
+          "name": "keyword.other.lask",
+          "match": "(?<=[A-Za-z0-9_>\\]])\\s+\\K\\bwhere\\b(?=\\s)"
+        },
         { "name": "keyword.operator.secret.lask", "match": "!!" }
       ]
     },
