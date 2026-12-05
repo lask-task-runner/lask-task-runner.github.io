@@ -161,7 +161,15 @@ ports: Array<Port> = [80, 443]                                                  
 maybe: Port | Null = null
 ```
 
-A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`). A condition uses only literals, `it`, earlier parameters, arithmetic, comparisons, `&& || !`, `? :`, and `length`, `size`, `floor`, `is_integer`, `mod`, `contains`, `contains_array` with a literal array, and `regex_test` with a literal pattern.
+A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`). A condition uses only what the prover can reason about: literals, and array literals, record literals and interpolated strings of those; `it`, earlier parameters and fields of records (`it.kind`, `it["path"]`); arithmetic, comparisons, `&& || !`, `? :`, and an `if` whose branches are one expression each; `|>` into one of the built-ins below; and `length`, `size`, `is_empty`, `floor`, `ceil`, `abs`, `min`, `max`, `clamp`, `is_integer`, `mod`, `contains`, `starts_with`, `ends_with`, `contains_array` with a literal array, and `regex_test` with a literal pattern. A long condition may begin a line of its own:
+
+```lask
+type Config = Record<kind: String, path: String>
+  where it.kind == "file"
+    && length(it.path) > 0
+```
+
+To refine one member of a union, name it with an alias: `Name | Null` with `type Name = String where length(it) > 0`.
 
 `lask check` also proves each contract where a value enters it inside the program, with Z3 linked into `lask`. A condition is written in one of two modes, which decide what happens when the prover cannot show it:
 
@@ -179,7 +187,7 @@ ratio(done: Number where it >= 0, total: Number where it >= done && it > 0): Rat
 head(): Commit = $[#local]{ git rev-parse HEAD } |> trim              // assumed: the check runs when it does
 ```
 
-A value from outside the program — an argument of `lask run`, a `cast` (and so anything read with `from_json`), a `case` arm — is checked when it arrives, in either mode; nothing is asked of the prover there. A contract can mix modes, such as `Array<Port> where!! size(it) > 0`: each condition keeps its own. The prover knows that sums, differences and products of whole numbers are whole, and that `mod(a, b)` is `0` or has the sign of `b` and is smaller than it. Both modes are checked at run time as well, and a value that breaks either is `E-RUNTIME-REFINEMENT`. → [4.7](/reference/spec#47-refinement-types)
+A value from outside the program — an argument of `lask run`, a `cast` (and so anything read with `from_json`), a `case` arm — is checked when it arrives, in either mode; nothing is asked of the prover there. A contract can mix modes, such as `Array<Port> where!! size(it) > 0`: each condition keeps its own. The prover knows that sums, differences and products of whole numbers are whole, and that `mod(a, b)` is `0` or has the sign of `b` and is smaller than it. It follows arrays too: an element taken out of an `Array<Port>` is a `Port`, and an array that `map`, `for` or `filter` builds is known element by element, so `for (p: ports) { p }` is proven to be an `Array<Port>`. Both modes are checked at run time as well, and a value that breaks either is `E-RUNTIME-REFINEMENT`. → [4.7](/reference/spec#47-refinement-types)
 
 ### Classes and instances
 
