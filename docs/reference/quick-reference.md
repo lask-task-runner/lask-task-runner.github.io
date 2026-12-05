@@ -163,7 +163,23 @@ maybe: Port | Null = null
 
 A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`). A condition uses only literals, `it`, earlier parameters, arithmetic, comparisons, `&& || !`, `? :`, and `length`, `size`, `floor`, `is_integer`, `mod`, `contains`, `contains_array` with a literal array, and `regex_test` with a literal pattern.
 
-`lask check` also tries to prove each contract where a value enters it, with Z3 linked into `lask`. A contract that holds on no way it is reached is `E-TYPE-REFINEMENT`; one it cannot prove is the advisory `W-REFINEMENT-UNPROVEN`, with values under which it breaks when it finds some (`it does not when n is 0`). The prover knows that sums, differences and products of whole numbers are whole, and that `mod(a, b)` is `0` or has the sign of `b` and is smaller than it. The check at run time stays either way. → [4.7](/reference/spec#47-refinement-types)
+`lask check` also proves each contract where a value enters it inside the program, with Z3 linked into `lask`. A condition is written in one of two modes, which decide what happens when the prover cannot show it:
+
+- `where` is **proved**: the compiler guarantees it. Every place a value enters the type must be proven. One that never satisfies it is `E-TYPE-REFINEMENT`; one the prover does not prove is `E-TYPE-REFINEMENT-UNPROVEN`, with values under which it breaks when it finds some (`it does not when n is 0`). Use it for the invariants you want `lask check` to hold you to.
+- `where!!` is **assumed**: you vouch for it, as `name!!` vouches that a value is secret. Its values are taken to satisfy it, and the prover uses that as a fact, whether or not where they came from was proven. Only a place that can never satisfy it is reported, as the warning `W-REFINEMENT-REFUTED`; anything the prover cannot decide is not. Use it for a property that holds but the prover cannot show: a value that comes from a command or from data it knows nothing of, or arithmetic it does not follow, such as `/`, which rounds.
+
+```lask
+type Port   = Number where it >= 1 && it <= 65535 && is_integer(it)
+type Ratio  = Number where!! it >= 0 && it <= 1        // true of done / total, but `/` rounds, so the prover cannot follow it
+type Commit = String where!! length(it) == 40          // what git prints; the prover cannot know
+
+serve(port: Port): String = "on #{port}"
+next(port: Port): String = port < 65535 ? serve(port + 1) : "full"   // proven
+ratio(done: Number where it >= 0, total: Number where it >= done && it > 0): Ratio = done / total   // assumed
+head(): Commit = $[#local]{ git rev-parse HEAD } |> trim              // assumed: the check runs when it does
+```
+
+A value from outside the program — an argument of `lask run`, a `cast` (and so anything read with `from_json`), a `case` arm — is checked when it arrives, in either mode; nothing is asked of the prover there. A contract can mix modes, such as `Array<Port> where!! size(it) > 0`: each condition keeps its own. The prover knows that sums, differences and products of whole numbers are whole, and that `mod(a, b)` is `0` or has the sign of `b` and is smaller than it. Both modes are checked at run time as well, and a value that breaks either is `E-RUNTIME-REFINEMENT`. → [4.7](/reference/spec#47-refinement-types)
 
 ### Classes and instances
 
@@ -539,7 +555,7 @@ Absence is reported two ways, deliberately: a function that returns a *position*
 - `for` takes an array, not a number and not a map.
 - Interpolating a `String | Null` is a type error — resolve it with `case` first.
 - `a?: T` and `a: T | Null` are different questions: the first is about the key, the second about the value.
-- A refinement (`Number where it > 0`) is checked as values come in, not proven: `lask check` refuses only a constant that breaks it, and anything else that breaks it fails when it runs.
+- A `where` refinement must be proven wherever the program gives it a value, so code that only happens to keep it is refused (`E-TYPE-REFINEMENT-UNPROVEN`). Add the check the prover needs (`n > 0 ? f(n) : ...`), or, for a property you know holds but the prover cannot show, write `where!!`. A predicate starting with a double negation is `where !(!x)`: `where!!` is one token.
 - `Array<Number where it > 0>` is a syntax error: the `>` of the comparison would close the type arguments. Name the refined type first: `type Pos = Number where it > 0`, then `Array<Pos>`.
 - A type parameter is opaque inside its own body: bound it (`<T: comparable>`), or take the operation you need on a `T` as an argument.
 
