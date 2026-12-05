@@ -158,6 +158,8 @@ build(): String within Offline = $[node] npm run build
 
 An `access` declaration is imported and exported like a type alias. Its `secrets`, if any, is `false`: a list of secrets names the `!!` bindings of one function, so it is written in that function's own `within`.
 
+`lask check` also reads the constraints themselves, apart from what they cover, and warns about two kinds of mistake. `W-WITHIN-EMPTY` means the terms a function is held to admit no command at all: `within { runs: ["local"] } & { outbound: false }` is one, since no constraint that bounds the network fits the host. Write `runs: false` when a function is meant to run nothing, and the warning goes away. `W-WITHIN-REDUNDANT` means a term adds nothing because another term already implies it. That other term may be the module's: under a module `within { outbound: false }`, a function's `within { outbound: ["*.github.com:443"] }` is redundant. Each is a warning, not an error, and `lask check` still passes.
+
 ## check, sync and the lock file
 
 `lask check` reads the whole project and reports syntax errors, undefined names, wrong argument counts and types, and commands with no environment. It runs nothing, pulls nothing, and does not need Docker. In a project with [dependencies](#dependencies), it needs `lask sync` to have fetched them once; it never fetches them itself.
