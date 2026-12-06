@@ -1,6 +1,6 @@
 # Why Lask
 
-Lask (lambda + task) is a task runner. You write tasks as typed functions in a `main.lask` file. Each command in a task runs in an environment the file names, usually a container image pinned by digest, and `lask check` checks the whole file before anything runs. To use it, you install Lask and Docker.
+Lask (lambda + task) is a task runner. You write tasks as typed functions in a `main.lask` file. Each command in a task runs in an environment the file names, usually a container image pinned by digest, and `lask check` checks the whole file before anything runs. To use it, you install Lask and a container engine such as Docker.
 
 ## Where it fits
 
@@ -16,7 +16,7 @@ A directory with a `main.lask` file is a project. There is no scaffolding and no
 
 ### Checked before it runs
 
-`lask check` resolves every name, argument and type, and finds the environment of every command, without running anything or contacting Docker. Your laptop and CI run the same file, and what passes `lask check` locally is what CI runs. The [VS Code extension](./installation#editor-support) shows the same errors as you type, so you see a typo in the editor before it reaches CI.
+`lask check` resolves every name, argument and type, and finds the environment of every command, without running anything or contacting Docker. A type can carry a condition, `type Port = Number where it >= 1 && it <= 65535`: `lask check` proves that the values the file computes meet it, and an argument from the command line is checked before the task starts. Your laptop and CI run the same file, and what passes `lask check` locally is what CI runs. The [VS Code extension](./installation#editor-support) shows the same errors as you type, so you see a typo in the editor before it reaches CI.
 
 ### Pinned environments
 
@@ -80,7 +80,7 @@ Lask is not a build system or a CI service. You keep GitHub Actions, GitLab CI o
 
 |  | Lask | make | Taskfile | Dagger |
 | --- | --- | --- | --- | --- |
-| Checks before running | Types, names and arguments (`lask check`) | None | Schema only | Through the SDK's language |
+| Checks before running | Names, arguments, types and their conditions, and access bounds (`lask check`) | None | Schema only | Through the SDK's language |
 | Typed task arguments with defaults | Yes: `--name: String = "World"` | No | Untyped variables | Yes, in the SDK's language |
 | Where commands run | The environment the file names; host only with `#local` | The host | The host | Containers |
 | Concurrency | `async` / `await` | `-j`, per target | `deps` run in parallel | Implicit in the DAG |

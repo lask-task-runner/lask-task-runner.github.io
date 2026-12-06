@@ -1,6 +1,6 @@
 # Installation
 
-Lask is a single binary; it needs Docker to run containers. Pick your platform below, then take the [Getting started](/guide/getting-started) guide.
+Lask is a single binary; it needs a container engine, such as Docker, to run containers. Pick your platform below, then take the [Getting started](/guide/getting-started) guide.
 
 ::: details macOS · Homebrew
 
@@ -40,15 +40,16 @@ amd64 only; on another architecture, take the tarball above. Uninstall with `sud
 
 ::: details From source · Haskell toolchain
 
-Needs [GHCup](https://www.haskell.org/ghcup/) or `brew install haskell-stack`.
+Needs [GHCup](https://www.haskell.org/ghcup/) or `brew install haskell-stack`, and, to build the [Z3](https://github.com/Z3Prover/z3) prover Lask links in, CMake, Python 3 and a C++20 compiler (GCC 13 or later, or a recent Clang).
 
 ```bash
+$ tools/z3/build.sh                                 # once: Z3's static library
 $ stack --local-bin-path /usr/local/bin/ install
 ```
 
 :::
 
-Verify with `lask version`. Lask runs containers through the `docker` command, so Docker must be installed and its daemon running (Docker Desktop on macOS, Docker Engine on Linux). Archives and packages for every platform are on the [latest release](https://github.com/lask-task-runner/lask/releases/latest); an APT repository is planned.
+Verify with `lask version`. Lask runs containers through a container engine, which must be installed and running: Docker (Docker Desktop on macOS, Docker Engine on Linux), Podman, or nerdctl with containerd. It takes the first of `docker`, `podman` and `nerdctl` on your `PATH`; set `LASK_CONTAINER_ENGINE=podman` to choose one. Archives and packages for every platform are on the [latest release](https://github.com/lask-task-runner/lask/releases/latest); an APT repository is planned.
 
 ::: details Shell completion · bash, zsh, fish
 

@@ -27,7 +27,7 @@ The code tells you what kind of problem it is:
 
 - `E-SYNTAX-`: the file doesn't parse. Every command that reads the file reports it.
 - `E-NAME-`: a name that isn't defined, or is defined twice. Found by `check`, and by `run` and `eval` before they start.
-- `E-TYPE-`: a type mismatch, a wrong argument, or a command with no environment. Found by `check`, and by `run` and `eval` before they start.
+- `E-TYPE-`: a type mismatch, a wrong argument, a command with no environment, a condition (`where`) not proven, or a `within` bound exceeded. Found by `check`, and by `run` and `eval` before they start.
 - `E-MODULE-`: an import or dependency can't be resolved, or the lock is out of date. Found by `check` and `sync`.
 - `E-CLI-`: the `lask` command line is wrong. Any `lask` command can report it.
 - `E-IO-`: something outside the language failed: an image, Docker, a file, stdin, a secret store. Found by `sync`, `run` and `eval`.
@@ -204,7 +204,7 @@ previous(n: Count): Count = n - 1
 main.lask:3:29-3:34: E-TYPE-REFINEMENT-UNPROVEN [static]: the result of previous is not proven to satisfy 'it >= 0 && is_integer(it)': it does not when n is 0
 ```
 
-A `where` refinement is proved: `lask check` asks the prover to show that every value entering the type satisfies the condition, and a place it cannot show is an error. When it finds values under which the condition breaks, it names them, here `n is 0`. Handle that case where the value enters, `n > 0 ? n - 1 : 0`, or narrow what comes in, `n: Number where it >= 1 && is_integer(it)`. When the property holds but the prover cannot show it, as of a value a command prints or a quotient, write the refinement as `where!!`: it is assumed, checked at run time, and only reported when no value could ever satisfy it, as the warning `W-REFINEMENT-REFUTED`. → [Refinement types](/reference/quick-reference#refinement-types)
+A `where` refinement is proved: `lask check` asks the prover to show that every value entering the type satisfies the condition, and a place it cannot show is an error. When it finds values under which the condition breaks, it names them, here `n is 0`. Handle that case where the value enters, `n > 0 ? n - 1 : 0`, or narrow what comes in, `n: Number where it >= 1 && is_integer(it)`. When the property holds but the prover cannot show it, such as a value a command prints, or a quotient, write the refinement as `where!!`: it is assumed, checked at run time, and only reported when no value could ever satisfy it, as the warning `W-REFINEMENT-REFUTED`. → [Refinement types](/reference/quick-reference#refinement-types)
 
 ### "environment variable is not set"
 
@@ -227,6 +227,7 @@ E-CLI-USAGE: missing keyword argument: '--target'
 E-CLI-USAGE: keyword argument '--fix' 'maybe' does not fit the parameter type: expected Bool, got String
 E-CLI-USAGE: unknown keyword argument: '--fixx'
 E-CLI-USAGE: too many positional arguments: expected 0, got 1
+E-CLI-USAGE: the argument --port is 0, which is not a Port (it does not satisfy 'it >= 1 && it <= 65535')
 ```
 
 `lask run --help` lists the tasks and `lask run <task> --help` shows a task's parameters. A keyword parameter declared without a default, such as `--target: String`, must be given. A `Bool` parameter is a flag: `--fix` on its own is `true`, and `--fix false` or `--fix=false` sets it to `false`. Options for `lask` itself, such as `--module`, go before the task name; everything after it belongs to the task.
