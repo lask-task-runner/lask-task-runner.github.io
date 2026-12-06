@@ -192,6 +192,20 @@ main.lask:2:3-2:15: E-TYPE-MISMATCH [static]: type mismatch
 
 A keyword parameter without a type annotation gets its type from its default. `--dry_run = "no"` makes `dry_run` a `String`, so comparing it with a number is the error, and the message points at the comparison. Change the default (`--dry_run = false`), or annotate the parameter (`--dry_run: Bool = false`) so a wrong default is the error instead.
 
+### "is not proven to satisfy"
+
+```lask
+type Count = Number where it >= 0 && is_integer(it)
+
+previous(n: Count): Count = n - 1
+```
+
+```text
+main.lask:3:29-3:34: E-TYPE-REFINEMENT-UNPROVEN [static]: the result of previous is not proven to satisfy 'it >= 0 && is_integer(it)': it does not when n is 0
+```
+
+A `where` refinement is proved: `lask check` asks the prover to show that every value entering the type satisfies the condition, and a place it cannot show is an error. When it finds values under which the condition breaks, it names them, here `n is 0`. Handle that case where the value enters, `n > 0 ? n - 1 : 0`, or narrow what comes in, `n: Number where it >= 1 && is_integer(it)`. When the property holds but the prover cannot show it, as of a value a command prints or a quotient, write the refinement as `where!!`: it is assumed, checked at run time, and only reported when no value could ever satisfy it, as the warning `W-REFINEMENT-REFUTED`. → [Refinement types](/reference/quick-reference#refinement-types)
+
 ### "environment variable is not set"
 
 ```text
