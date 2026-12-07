@@ -95,14 +95,14 @@
       "patterns": [{ "include": "#expression" }]
     },
     "command": {
-      "comment": "$ cmd, $1 cmd, $2 cmd, $* cmd, $[env] cmd: the rest of the line is a command string.",
+      "comment": "$ cmd, $1 cmd, $2 cmd, $* cmd, $[env] cmd: the rest of the line is a command string, and so is each line a trailing backslash continues it onto.",
       "name": "meta.command.lask",
       "begin": "(\\$(?:[12*])?)(\\[)?",
       "beginCaptures": {
         "1": { "name": "keyword.operator.command.lask" },
         "2": { "name": "punctuation.section.brackets.begin.lask" }
       },
-      "end": "$",
+      "end": "(?<!\\\\)(?<!\\\\\\n)$",
       "patterns": [
         {
           "begin": "(?<=\\[)",

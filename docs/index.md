@@ -21,7 +21,7 @@ features:
     details: Tasks take typed arguments, call each other, and handle errors and concurrency in the language. Each one is also a command with its own <code>--help</code>.
     link: /language/functions
   - title: Checked before it runs
-    details: <code>lask check</code> verifies the whole file, from names and types to where each command runs, before anything runs. Your editor shows the same errors as you type.
+    details: <code>lask check</code> verifies the whole file, from names and types to where each command runs, before anything runs. Your editor shows the same errors as you type. A type can carry a condition, which <code>lask check</code> proves of the values the file computes, and which an argument must meet before the task starts.
     link: /guide/concepts#check-sync-and-the-lock-file
   - title: Nothing else to install
     details: A project is one <code>main.lask</code>. Every command runs in a container image pinned by digest, so Lask and a container engine are all a laptop or a CI runner needs, and both run the same thing.
@@ -50,7 +50,7 @@ Lask in under a minute: from tasks that run anywhere and touch anything, to type
 
 <div class="home-sample">
 
-A `main.lask` that lints and tests a Python project, with neither Python nor the linter installed:
+A `main.lask` that lints and tests a Python project, and holds the tests to a coverage threshold, with neither Python nor the linter installed:
 
 ```lask
 // Each program comes from a pinned image.
@@ -60,10 +60,15 @@ command { "ruff" } on #ghcr.io/astral-sh/ruff:0.13.3-alpine
 // What a check may reach: no secret, and nothing on the host.
 access Sandboxed = { secrets: false, runs: ["container"] }
 
-// Lint and test at the same time.
-ci() within Sandboxed = do {
+// A threshold in percent: 0.8, meant as 80%, would pass almost anything.
+type Percent = Number where it >= 1 && it <= 100
+
+// Lint, and test with the coverage the tests must reach, at the same time.
+ci(--min_coverage: Percent = 80) within Sandboxed = do {
   lint = async $ ruff check app
-  test = async $ python -m unittest discover -s app
+  test = async $ python -m pip install -q coverage && \
+    python -m coverage run -m unittest discover -s app && \
+    python -m coverage report --fail-under=#{min_coverage}
   all([lint, test])
 }
 ```
@@ -73,20 +78,27 @@ $ lask sync      # pull both images and pin their digests in lask.lock.json
 $ lask run ci    # run both commands, each in its own container
 ```
 
-Misspell `python` as `pyhton` on line 11, and `lask check` reports it before anything runs:
+Misspell `ruff` as `ruf` on line 13, and `lask check` reports it before anything runs:
 
 ```text
 $ lask check
-main.lask:11:16-11:52: E-TYPE-COMMAND-NOENV [static]: 'pyhton' is not a declared command; ...
+main.lask:13:16-13:31: E-TYPE-COMMAND-NOENV [static]: 'ruf' is not a declared command; ...
 ```
 
 Run `ruff` on the host instead, as `$[#local] ruff check app`, and `within Sandboxed` stops that too:
 
 ```text
 $ lask check
-main.lask:10:16-10:40: E-TYPE-WITHIN-EXCEEDED [static]: #local reaches the whole host, which within Sandboxed of 'ci' does not allow (runs)
+main.lask:13:16-13:40: E-TYPE-WITHIN-EXCEEDED [static]: #local reaches the whole host, which within Sandboxed of 'ci' does not allow (runs)
 ```
 
-[Your first real task file](/guide/first-task-file) builds this file step by step, and [Core concepts](/guide/concepts#what-a-container-can-reach) covers `access` and `within`.
+Give the threshold as a fraction, and the run stops before any container starts. A default written that way in the file is an error from `lask check`:
+
+```text
+$ lask run ci --min-coverage 0.8
+E-CLI-USAGE: the argument --min-coverage is 0.8, which is not a Percent (it does not satisfy 'it >= 1 && it <= 100')
+```
+
+[Your first real task file](/guide/first-task-file) builds a file like this step by step, [Core concepts](/guide/concepts#what-a-container-can-reach) covers `access` and `within`, and [Refinement types](/reference/quick-reference#refinement-types) covers `where`.
 
 </div>
