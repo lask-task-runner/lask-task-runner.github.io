@@ -100,7 +100,7 @@ On GitHub, workflows triggered by pull requests from forks get no secrets. The v
 
 ## Other CI services
 
-The three commands are the same everywhere. What differs is how the job gets a Docker daemon:
+The four commands are the same everywhere. What differs is how the job gets a Docker daemon:
 
 - On a VM runner with Docker installed (GitLab's shell executor, a Jenkins agent on a Linux VM, CircleCI's `machine` executor), install Lask as above and run the commands.
 - If the job itself runs in a container, it needs access to a Docker daemon from inside, through the service's Docker-in-Docker setup or a mounted Docker socket. Lask uses whichever daemon the `docker` command in the job reaches. The daemon's filesystem must also see the project directory at the same path, because Lask mounts it into each container.

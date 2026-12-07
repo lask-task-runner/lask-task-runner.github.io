@@ -13,7 +13,7 @@ The whole language and CLI on one page, for someone who wants to write a task no
 
 // Environments are values: pin an image once, reuse it everywhere.
 go = #golang:1.25
-node = #node:20.20.2-alpine3.23
+node = #node:24.21.0-alpine3.24
 
 // Declare which image provides each program. A command naming no
 // environment is a static error, never a silent fall back to the host.
@@ -84,7 +84,7 @@ A task can ask for a typed confirmation before it runs, declared in `lask.json` 
 
 At a terminal the phrase is typed; elsewhere `--confirm` approves, unless `LASK_CONFIRM=tty`. Refused is exit `4` (`E-CLI-NOT-CONFIRMED`). Only the function the CLI calls is asked about.
 
-Exit codes: `0` success · `1` syntax or static error · `4` CLI usage error · otherwise the `code` of the uncaught `Error` — a failed command passes its own exit code through. → [11.3](/reference/spec#113-inputoutput-contract), [14.8](/reference/spec#148-correspondence-to-cli-exit-codes)
+Exit codes: `0` success · `1` syntax or static error · `2` run-time error · `3` error outside the language (a missing image, no engine) · `4` CLI usage error · otherwise the `code` of the uncaught `Error` — a failed command passes its own exit code through. → [11.3](/reference/spec#113-inputoutput-contract), [14.8](/reference/spec#148-correspondence-to-cli-exit-codes)
 
 ## Declarations
 
@@ -161,7 +161,7 @@ ports: Array<Port> = [80, 443]                                                  
 maybe: Port | Null = null
 ```
 
-A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`). A condition uses only what the prover can reason about: literals, and array literals, record literals and interpolated strings of those; `it`, earlier parameters and fields of records (`it.kind`, `it["path"]`); arithmetic, comparisons, `&& || !`, `? :`, and an `if` whose branches are one expression each; `|>` into one of the built-ins below; and `length`, `size`, `is_empty`, `floor`, `ceil`, `abs`, `min`, `max`, `clamp`, `is_integer`, `mod`, `contains`, `starts_with`, `ends_with`, `contains_array` with a literal array, and `regex_test` with a literal pattern. A long condition may begin a line of its own:
+A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`; with `where!!`, below, the warning `W-REFINEMENT-REFUTED`). A condition uses only what the prover can reason about: literals; `it`, earlier parameters and fields of records (`it.kind`); arithmetic, comparisons, `&& || !` and `? :`; and `length`, `size`, `is_empty`, `floor`, `ceil`, `abs`, `min`, `max`, `clamp`, `is_integer`, `mod`, `contains`, `starts_with`, `ends_with`, `contains_array` with a literal array, and `regex_test` with a literal pattern ([4.7](/reference/spec#47-refinement-types) has the whole list). A long condition may begin a line of its own:
 
 ```lask
 type Config = Record<kind: String, path: String>
@@ -173,7 +173,7 @@ To refine one member of a union, name it with an alias: `Name | Null` with `type
 
 `lask check` also proves each contract where a value enters it inside the program, with Z3 linked into `lask`. A condition is written in one of two modes, which decide what happens when the prover cannot show it:
 
-- `where` is **proved**: the compiler guarantees it. Every place a value enters the type must be proven. One that never satisfies it is `E-TYPE-REFINEMENT`; one the prover does not prove is `E-TYPE-REFINEMENT-UNPROVEN`, with values under which it breaks when it finds some (`it does not when n is 0`). Use it for the invariants you want `lask check` to hold you to.
+- `where` is **proved**: `lask check` must prove it at every place inside the program where a value enters the type. One that never satisfies it is `E-TYPE-REFINEMENT`; one the prover does not prove is `E-TYPE-REFINEMENT-UNPROVEN`, with values under which it breaks when it finds some (`it does not when n is 0`). Use it for the invariants you want `lask check` to hold you to.
 - `where!!` is **assumed**: you vouch for it, as `name!!` vouches that a value is secret. Its values are taken to satisfy it, and the prover uses that as a fact, whether or not where they came from was proven. Only a place that can never satisfy it is reported, as the warning `W-REFINEMENT-REFUTED`; anything the prover cannot decide is not. Use it for a property that holds but the prover cannot show: a value that comes from a command or from data it knows nothing of, or arithmetic it does not follow, such as `/`, which rounds.
 
 ```lask
@@ -184,10 +184,10 @@ type Commit = String where!! length(it) == 40          // what git prints; the p
 serve(port: Port): String = "on #{port}"
 next(port: Port): String = port < 65535 ? serve(port + 1) : "full"   // proven
 ratio(done: Number where it >= 0, total: Number where it >= done && it > 0): Ratio = done / total   // assumed
-head(): Commit = $[#local]{ git rev-parse HEAD } |> trim              // assumed: the check runs when it does
+head(): Commit = $[#local]{ git rev-parse HEAD } |> trim              // assumed: checked at run time, once git has printed it
 ```
 
-A value from outside the program — an argument of `lask run`, a `cast` (and so anything read with `from_json`), a `case` arm — is checked when it arrives, in either mode; nothing is asked of the prover there. A contract can mix modes, such as `Array<Port> where!! size(it) > 0`: each condition keeps its own. The prover knows that sums, differences and products of whole numbers are whole, and that `mod(a, b)` is `0` or has the sign of `b` and is smaller than it. It follows arrays too: an element taken out of an `Array<Port>` is a `Port`, and an array that `map`, `for` or `filter` builds is known element by element, so `for (p: ports) { p }` is proven to be an `Array<Port>`. Both modes are checked at run time as well, and a value that breaks either is `E-RUNTIME-REFINEMENT`. → [4.7](/reference/spec#47-refinement-types)
+A value from outside the program — an argument of `lask run`, a default read with `get_env` when the task is called from the command line, a `cast` (and so anything read with `from_json`), a `case` arm — is checked when it arrives, in either mode; nothing is asked of the prover there. A contract can mix modes, such as `Array<Port> where!! size(it) > 0`: each condition keeps its own. The prover follows arrays: an element taken out of an `Array<Port>` is a `Port`, and an array that `map`, `for` or `filter` builds is known element by element, so `for (p: ports) { p }` is proven to be an `Array<Port>`. Both modes are checked at run time as well, and a value that breaks either is `E-RUNTIME-REFINEMENT`. → [4.7](/reference/spec#47-refinement-types)
 
 ### Classes and instances
 
