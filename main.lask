@@ -28,9 +28,11 @@ command { "node", "npm", "npx" } on node
 // The same image with a lask checkout mounted read-only at /lask, where
 // scripts/sync.mjs reads it, and the given ports published to the host.
 // The mount is not always passed file-change events, so the dev server
-// polls instead.
+// polls instead. GOATCOUNTER, the endpoint the deployed pages count visits
+// at, is passed through from the host; it is empty but in CI (README.md,
+// "Analytics").
 internal site(lask_src: String, publish: Array<String>): Runnable = runnable(node_image,
-  env = merge(quiet, {"LASK_SRC": "/lask", "CHOKIDAR_USEPOLLING": "1"}),
+  env = merge(quiet, {"LASK_SRC": "/lask", "CHOKIDAR_USEPOLLING": "1", "GOATCOUNTER": get_env_or("GOATCOUNTER", "")}),
   volumes = [modules_volume, "#{lask_src}:/lask:ro"],
   publish = publish
 )
