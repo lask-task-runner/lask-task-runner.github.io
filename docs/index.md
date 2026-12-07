@@ -21,7 +21,7 @@ features:
     details: Tasks take typed arguments, call each other, and handle errors and concurrency in the language. Each one is also a command with its own <code>--help</code>.
     link: /language/functions
   - title: Checked before it runs
-    details: <code>lask check</code> verifies the whole file, from names and types to where each command runs, before anything runs. Your editor shows the same errors as you type. A type can carry a condition: <code>lask check</code> proves that the values the file computes meet it, and an argument is checked against it before the task starts.
+    details: <code>lask check</code> verifies the whole file, from names and types to where each command runs, before anything runs. Your editor shows the same errors as you type. A type can carry a condition, which <code>lask check</code> proves of the values the file computes, and which an argument must meet before the task starts.
     link: /guide/concepts#check-sync-and-the-lock-file
   - title: Nothing else to install
     details: A project is one <code>main.lask</code>. Every command runs in a container image pinned by digest, so Lask and a container engine are all a laptop or a CI runner needs, and both run the same thing.
