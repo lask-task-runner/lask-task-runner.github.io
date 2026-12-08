@@ -36,6 +36,10 @@ The pages from the lask checkout are generated when `dev` starts; after changing
 
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml) builds and deploys to GitHub Pages on every push to `main`, on a `lask-docs-updated` repository dispatch from the lask repository, and once a day.
 
+### Analytics
+
+The deployed pages count visits with [GoatCounter](https://www.goatcounter.com/), which sets no cookies and keeps nothing that identifies a visitor. [scripts/build-versions.mjs](scripts/build-versions.mjs) adds its script to every page of every version, frozen ones included, when `GOATCOUNTER` names the endpoint, `https://<code>.goatcounter.com/count`. CI takes it from the repository variable `GOATCOUNTER` (Settings → Secrets and variables → Actions → Variables); while that is unset, and in every local build, nothing is added. The script is loaded from `gc.zgo.at` at a fixed version and pinned by its hash, and moves between pages, which VitePress makes without reloading, are counted too. The counts are at `https://<code>.goatcounter.com`.
+
 ## Versions
 
 Each version of Lask has its own copy of the site, at `/<version>/`. [versions.json](versions.json) lists them, newest first:

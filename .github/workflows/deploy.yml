@@ -69,7 +69,11 @@ jobs:
 
       - run: lask check
 
+      # The GoatCounter endpoint, from the repository variable GOATCOUNTER
+      # (README.md, "Analytics"). Unset, the pages count nothing.
       - run: lask run build --lask-src lask-src --tools-src tools-src
+        env:
+          GOATCOUNTER: ${{ vars.GOATCOUNTER }}
 
       - uses: actions/configure-pages@v6
         if: github.event_name != 'pull_request'

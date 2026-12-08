@@ -146,6 +146,50 @@ for (const v of resolved) {
 
 fs.rmSync(tmp, { recursive: true, force: true });
 
+// Visits, counted by GoatCounter at the endpoint GOATCOUNTER names
+// (https://<code>.goatcounter.com/count), in every page of every version,
+// frozen ones included. Without it, as in a local build, nothing is added.
+// The redirects at the root are left out, so a visit is counted once, on
+// the page it lands on.
+const goatcounter = process.env.GOATCOUNTER ?? "";
+if (goatcounter !== "") {
+  if (!/^https:\/\/[a-z0-9-]+\.goatcounter\.com\/count$/.test(goatcounter)) {
+    throw new Error(`GOATCOUNTER is not https://<code>.goatcounter.com/count: ${goatcounter}`);
+  }
+  // count.js counts the page it loads on; VitePress moves between pages
+  // with history.pushState, so each move is counted here, once the new
+  // page has had time to set its title. The script is pinned by version
+  // and hash.
+  const snippet = `<script>(function () {
+  var last = location.pathname;
+  function count() {
+    if (location.pathname === last) return;
+    last = location.pathname;
+    setTimeout(function () { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count(); }, 300);
+  }
+  var push = history.pushState;
+  history.pushState = function () { push.apply(this, arguments); count(); };
+  addEventListener("popstate", count);
+})();</script>
+<script data-goatcounter="${goatcounter}" async src="https://gc.zgo.at/count.v5.js" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ" crossorigin="anonymous"></script>
+`;
+  const htmlFiles = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      return e.isDirectory() ? htmlFiles(p) : e.name.endsWith(".html") ? [p] : [];
+    });
+  let pages = 0;
+  for (const v of resolved) {
+    for (const file of htmlFiles(path.join(OUT, v.version))) {
+      const html = fs.readFileSync(file, "utf8");
+      if (!html.includes("</head>")) continue;
+      fs.writeFileSync(file, html.replace("</head>", `${snippet}</head>`));
+      pages++;
+    }
+  }
+  console.log(`build-versions: GoatCounter in ${pages} page(s)`);
+}
+
 // The root: the manifest, a redirect to the default version, and a 404 that
 // sends a path without a version (every link to the site before versions)
 // to the same page in the default version.
