@@ -1,5 +1,10 @@
 {
     "images": {
+        "#ghcr.io/lask-task-runner/lask-egress-proxy@sha256:97f1181305de62395aafe7ea5f450a0d10f2e6d1176577b00f6bbe0dc8791c4d": {
+            "digest": "sha256:97f1181305de62395aafe7ea5f450a0d10f2e6d1176577b00f6bbe0dc8791c4d",
+            "kind": "registry",
+            "ref": "ghcr.io/lask-task-runner/lask-egress-proxy@sha256:97f1181305de62395aafe7ea5f450a0d10f2e6d1176577b00f6bbe0dc8791c4d"
+        },
         "#node:24.21.0-bookworm": {
             "commands": {
                 "node": "present",
