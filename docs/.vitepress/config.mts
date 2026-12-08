@@ -56,7 +56,7 @@ const githubSlug = (s: string) =>
 export default defineConfig({
   title: "Lask",
   description:
-    "A task runner with a small typed language: tasks run in pinned containers and are checked before anything executes.",
+    "A task runner for projects where coding agents write the tasks: each task states what it may reach, and lask check proves it before anything runs, in containers pinned by digest.",
   lang: "en-US",
   base,
   outDir: process.env.DOCS_OUT_DIR ?? ".vitepress/dist",
@@ -128,6 +128,8 @@ export default defineConfig({
           items: [
             { text: "Why Lask", link: "/guide/why-lask" },
             { text: "Getting started", link: "/guide/getting-started" },
+            { text: "Using with coding agents", link: "/guide/agents" },
+            { text: "Security model", link: "/guide/security" },
             { text: "Your first real task file", link: "/guide/first-task-file" },
             { text: "Core concepts", link: "/guide/concepts" },
             { text: "Running in CI", link: "/guide/ci" },
