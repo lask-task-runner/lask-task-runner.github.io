@@ -12,6 +12,8 @@ Most pages are generated from the lask repository at build time by [scripts/sync
 | Examples | `example/01-projects/*/README.md` |
 | Reference → Language specification, Compatibility policy | `doc/spec.md`, `doc/compatibility.md` |
 
+Each version also has `llms.txt` and `llms-full.txt`, an index for coding agents and the pages they need in one file, written by [scripts/llms.mjs](scripts/llms.mjs) from that version's pages; `/llms.txt` is the default version's.
+
 The module reference (Modules) is generated from [lask-module-tools](https://github.com/lask-task-runner/lask-module-tools), at the tag `versions.json` names in `tools`. [scripts/module-help.sh](scripts/module-help.sh) asks `lask` itself for the help of every function in it, as JSON (`lask run --format json <fn> --help`), and [scripts/modules.mjs](scripts/modules.mjs) turns that and the module's README into pages: the README as the overview, and one page per category of its catalog. A function's entry is its doc comment and signature, so it is edited in that repository.
 
 The lask repository keeps only what the implementation needs, so documentation for users is written here. To change a generated page, edit its source in the lask repository; every generated page's "Edit this page" link goes there. Written here by hand: the home page ([docs/index.md](docs/index.md)), the Guide pages, including the migration guides ([docs/guide/](docs/guide)), the quick reference ([docs/reference/quick-reference.md](docs/reference/quick-reference.md)), the language guide's overview ([docs/language/index.md](docs/language/index.md)), the navigation ([docs/.vitepress/config.mts](docs/.vitepress/config.mts)) and the `lask` syntax highlighting ([docs/.vitepress/lask.tmLanguage.json](docs/.vitepress/lask.tmLanguage.json)).
@@ -39,6 +41,12 @@ The pages from the lask checkout are generated when `dev` starts; after changing
 ### Analytics
 
 The deployed pages count visits with [GoatCounter](https://www.goatcounter.com/), which sets no cookies and keeps nothing that identifies a visitor. [scripts/build-versions.mjs](scripts/build-versions.mjs) adds its script to every page of every version, frozen ones included, when `GOATCOUNTER` names the endpoint, `https://<code>.goatcounter.com/count`. CI takes it from the repository variable `GOATCOUNTER` (Settings → Secrets and variables → Actions → Variables); while that is unset, and in every local build, nothing is added. The script is loaded from `gc.zgo.at` at a fixed version and pinned by its hash, and moves between pages, which VitePress makes without reloading, are counted too. The counts are at `https://<code>.goatcounter.com`.
+
+Clicks on the links that lead a visitor on are counted as events, titled by the page they were clicked on: `click-get-started`, `click-agents`, `click-security`, and `click-github` for the repository.
+
+`lask run stats <start> <end>` prints, for those days and as many days before them, the visitors of the home page and of the pages it leads to, those events, and two ratios: Getting started's visitors to the home page's, and clicks to GitHub to the home page's visitors. It reads them from GoatCounter's API with a token that may read statistics (GoatCounter: your user name → API), given as `--token` or `GOATCOUNTER_TOKEN`, in a container that reaches `ikpeeee.goatcounter.com:443` and nothing else. GoatCounter counts visitors, not page views.
+
+Counting began on 2026-12-08. The pages that present Lask for coding agents (the home page, Why Lask, Using Lask with coding agents, Security model) went out after that; compare two weeks from the day they did against the days before it, and expect that first window before it to be short.
 
 ## Versions
 

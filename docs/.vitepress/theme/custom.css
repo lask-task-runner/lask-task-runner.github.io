@@ -186,3 +186,16 @@
 
 /* Home: the demo video */
 .home-demo video { display: block; width: 100%; height: auto; background: #0b0f14; }
+
+/* Between 960 and 1279px VitePress pulls the hero image left and up,
+   onto the title and tagline: narrow the text and pull the image less,
+   so each keeps its own column. */
+@media (min-width: 960px) and (max-width: 1279px) {
+  .VPHero.has-image .text,
+  .VPHero.has-image .tagline { max-width: 520px; }
+  .VPHero.has-image .image-container { transform: translate(-24px, -32px); }
+}
+
+/* A table cell starts at the top of its row, so a short answer sits
+   beside its question rather than in the middle of a tall row. */
+.vp-doc td { vertical-align: top; }

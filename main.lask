@@ -109,6 +109,28 @@ build(--lask_src: String = default_lask_src(), --tools_src: String = default_too
   $[site(absolute(lask_src), [])] npm run build
 }
 
+// The GoatCounter site the deployed pages count visits at (README.md,
+// "Analytics"), and a container that reaches it and nothing else, given
+// the API token and the project read-only.
+internal goatcounter(token!!: String): Runnable = runnable(node_image,
+  env = merge(quiet, {"GOATCOUNTER_SITE": "https://ikpeeee.goatcounter.com", "GOATCOUNTER_TOKEN": token}),
+  egress = ["ikpeeee.goatcounter.com:443"],
+  base_access = "ro"
+)
+
+// How visitors moved through the site from start to end, against as many
+// days before it: the home page, the pages it leads to, and the clicks on
+// the links to them, from GoatCounter.
+//
+// @param start  The first day, YYYY-MM-DD.
+// @param end    The last day, YYYY-MM-DD.
+// @param token  An API token of the GoatCounter site that may read statistics.
+// @example lask run stats 2026-12-09 2026-12-22
+stats(start: String, end: String, --token!!: String = get_env("GOATCOUNTER_TOKEN")) within {
+  runs: ["container"], files: "ro", volumes: false,
+  secrets: [token], outbound: ["ikpeeee.goatcounter.com:443"]
+} = $[goatcounter(token)] node scripts/stats.mjs #{start} #{end}
+
 // Build every version, then serve them as GitHub Pages would, until you
 // stop it.
 //

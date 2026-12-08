@@ -142,6 +142,8 @@ for (const v of resolved) {
     });
   }
   execFileSync(path.join(SITE, "node_modules/.bin/vitepress"), ["build", "docs"], { cwd: siteDir, env, stdio: "inherit" });
+  // The index for agents, from this checkout's script, for every version.
+  execFileSync("node", [path.join(SITE, "scripts/llms.mjs"), path.join(siteDir, "docs"), path.join(OUT, v.version), v.version], { stdio: "inherit" });
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });
@@ -158,7 +160,8 @@ if (goatcounter !== "") {
   }
   // count.js counts the page it loads on; VitePress moves between pages
   // with history.pushState, so each move is counted here, once the new
-  // page has had time to set its title. The script is pinned by version
+  // page has had time to set its title. Clicks on the links that lead on
+  // from a page are counted as events. The script is pinned by version
   // and hash.
   const snippet = `<script>(function () {
   var last = location.pathname;
@@ -170,6 +173,19 @@ if (goatcounter !== "") {
   var push = history.pushState;
   history.pushState = function () { push.apply(this, arguments); count(); };
   addEventListener("popstate", count);
+  // Clicks on the links that lead a visitor on, as events, titled by the
+  // page they were made on (scripts/stats.mjs reads them).
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || !window.goatcounter || !window.goatcounter.count) return;
+    var name = /^https:\\/\\/github\\.com\\/lask-task-runner\\/lask\\/?$/.test(a.href) ? "github"
+      : a.host !== location.host ? null
+      : /\\/guide\\/getting-started$/.test(a.pathname) ? "get-started"
+      : /\\/guide\\/agents$/.test(a.pathname) ? "agents"
+      : /\\/guide\\/security$/.test(a.pathname) ? "security"
+      : null;
+    if (name) window.goatcounter.count({ path: "click-" + name, title: location.pathname, event: true });
+  }, true);
 })();</script>
 <script data-goatcounter="${goatcounter}" async src="https://gc.zgo.at/count.v5.js" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ" crossorigin="anonymous"></script>
 `;
@@ -194,6 +210,9 @@ if (goatcounter !== "") {
 // sends a path without a version (every link to the site before versions)
 // to the same page in the default version.
 fs.writeFileSync(path.join(OUT, "versions.json"), JSON.stringify(manifest, null, 2) + "\n");
+
+// /llms.txt, where agents look for it, is the default version's.
+for (const f of ["llms.txt", "llms-full.txt"]) fs.copyFileSync(path.join(OUT, preferred.version, f), path.join(OUT, f));
 
 const known = JSON.stringify(resolved.map((v) => v.version));
 const redirect = (title, script) => `<!doctype html>
