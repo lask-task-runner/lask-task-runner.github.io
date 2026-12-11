@@ -20,7 +20,7 @@ Check the install with `lask version`:
 
 ```text
 $ lask version
-lask 0.21.0
+lask 0.22.0
 ```
 
 ## A first project
