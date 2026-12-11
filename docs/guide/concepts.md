@@ -273,7 +273,7 @@ More: [Input, output and secrets](/language/io-and-secrets), which also covers s
 
 ## Dependencies
 
-A project can import modules from another repository. `lask deps add` records a dependency in `lask.json` (a Git URL and a tag or commit, or a URL), and `lask sync` fetches it into `.lask/` in the project directory and records its hash in the lock file. `import` then refers to it by name:
+A project can import modules from another repository. `lask deps add` records a dependency in `lask.json` (a Git URL and a tag or commit, or a URL; without `--rev` it takes the repository's latest release tag), and `lask sync` fetches it into `.lask/` in the project directory and records its hash in the lock file. `import` then refers to it by name:
 
 ```bash
 lask deps add tools --git https://github.com/lask-task-runner/lask-module-tools.git --rev v0.8.0
