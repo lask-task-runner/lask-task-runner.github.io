@@ -56,7 +56,7 @@ $ lask run release --help
 | `lask sync [--frozen] [--prune]` | Fetch dependencies, pull and build images and write the lock, showing progress and ending with a table of every module and image; `--frozen` fails instead of changing anything (CI); `--prune` removes dependencies no `.lask` file imports. |
 | `lask deps list` | Every dependency, what `lask.json` requests and the lock pins, and its status: `ok`, `stale`, `unused`, `not cached`, … |
 | `lask deps graph [name] [--depth n]` | The dependency graph from the entry module; with a name, only the paths that reach it. |
-| `lask deps add \| rm <name>` | Add a dependency (`--git <url> --rev <rev>` or `--url <url>`); remove one no module imports. |
+| `lask deps add \| rm <name>` | Add a dependency (`--git <url> [--rev <rev>]`, the latest release tag without `--rev`, or `--url <url>`); remove one no module imports. |
 | `lask envs list [fn]` | The environments a module uses, the image the lock pins each to, what requires it, and whether it is on the Docker daemon. |
 | `lask envs commands [--verbose] [fn]` | The programs the module's commands run in each environment, and which tasks run them; `--verbose` lists each command, where it is written. Commands whose environment a caller passes are under `(dynamic)`. |
 | `lask envs files [--verbose] [fn]` | The host files each environment's commands may read or write: every mount, with `rw`, `ro` or `none`; `--verbose` adds the files the filesystem functions name. `!` marks what reaches past the project directory. |
