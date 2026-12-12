@@ -73,7 +73,7 @@ A task's signature is its command line: calling `release(dry_run = true)` in Las
 
 ### Secrets and isolation
 
-A parameter or binding marked secret with `!!`, like `--token!!: String = get_env("TOKEN")`, is masked as `***` wherever its value appears in the command log. An environment variable can hold a reference such as `{vault://secret/aws#secret_key}`, which Lask resolves from Vault when the task reads it, so the same file works with and without a vault. Masking covers the log only: a command's captured output and the value `lask eval` prints are not masked.
+A parameter or binding marked secret with `!!`, like `--token!!: String = get_env("TOKEN")`, is masked as `***` wherever its value appears in the command log. An environment variable can hold a reference such as `{vault://secret/aws#secret_key}`, which Lask resolves from the store it names when the task reads it, so the same file works with and without a secret store. HashiCorp Vault, AWS Secrets Manager and Parameter Store, 1Password and the system keychain are supported, each configured the way its own CLI is. Masking covers the log only: a command's captured output and the value `lask eval` prints are not masked.
 
 Containers can be locked down with run options such as `{network: "none", read_only: true, cap_drop: ["ALL"]}`.
 
