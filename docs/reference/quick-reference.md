@@ -119,7 +119,7 @@ External dependencies are declared in `lask.json` (`git` + `rev`, or `url`) and 
 | Kind | Types |
 | --- | --- |
 | Base | `Any` `Number` `String` `Bool` `Null` `Void` `Environment` |
-| Composite | `Array<T>` · `Map<T>` (string keys) · `Record<a: T, b?: U>` · `AsyncHandle<T>` · `Function<T1, T2, R>` (last is the return type) |
+| Composite | `Array<T>` · `Map<K, T>` (`K` is `String` or `Number`) · `Record<a: T, b?: U>` · `AsyncHandle<T>` · `Function<T1, T2, R>` (last is the return type) |
 | Union | `String \| Null` — the way a value that may be absent is typed |
 | Built-in aliases | `CommandResult = Record<code: Number, stdout: String, stderr: String>` · `Error = Record<code: Number, message: String>` · `CommandSchema`, `CommandSpec`, `CommandOption` (command schemas, below) |
 
@@ -132,6 +132,9 @@ type Config = Record<
   tags?: Array<String>                // key may be absent; reads as T | Null
 >
 xs: Array<String | Null> = ["a", null]
+env: Map<String, String> = { "APP_ENV": "prod" }   // object literals have string keys
+codes: Map<Number, String> =                        // number keys: from_entries or set
+  from_entries([{key: 404, value: "not found"}])
 
 first_or<T>(xs: Array<T>, fallback: T): T =      // a type parameter, never
   is_empty(xs) ? fallback : xs[0]                // written at a call site
@@ -140,11 +143,12 @@ n = first_or([1, 2], 0)                          // instantiated at Number here
 largest<T: orderable>(xs: Array<T>): T = last(sort(xs))   // a named bound
 label<T: Number | String>(x: T): String = "#{x}"          // a type bound
 show<T: orderable + stringifiable>(xs: Array<T>): String = "#{first(sort(xs))}"   // joined
+ids<K: keyable, V>(m: Map<K, V>): Array<K> = keys(m)      // a map keyed by a parameter
 ```
 
 Annotations are optional and inference fills the rest: a parameter with neither an annotation nor a default takes the type its uses in the body give it (`inc(x) = x + 1` takes a `Number`), and one used at no type is a type parameter (`identity(x) = x` is `identity<T>(x: T): T`). A mixed array literal is `Array<Any>`. A union is inferred only as the join of a type with `Null` (`c ? "x" : null` is `String | Null`), and an optional field never: each other one is something someone wrote.
 
-`?` qualifies the key and the field's type qualifies the value: `a: String | Null` must be present and may be null, `a?: String` may be absent. A type parameter is opaque inside its own declaration — it conforms only to itself and `Any` — so a body may pass such a value around but not compare, order or interpolate one, unless a bound says so. `comparable` gives `==`, `stringifiable` gives `#{...}`, and `orderable` gives `sort`, `<` and `==` — not `#{...}`, which takes `<T: orderable + stringifiable>`: named bounds and classes join with `+`, and inference joins what a parameter's uses need. A type bound `<T: B>` admits what conforms to `B` and gives what `B` has, though `Any` gives nothing, and stands alone. Built-ins are bounded the same way (`sort<T: orderable>`), and a use outside a bound is `E-TYPE-BOUND`. → [4.2](/reference/spec#42-type-syntax)
+`?` qualifies the key and the field's type qualifies the value: `a: String | Null` must be present and may be null, `a?: String` may be absent. A type parameter is opaque inside its own declaration — it conforms only to itself and `Any` — so a body may pass such a value around but not compare, order or interpolate one, unless a bound says so. `comparable` gives `==`, `stringifiable` gives `#{...}`, `orderable` gives `sort`, `<` and `==` — not `#{...}`, which takes `<T: orderable + stringifiable>` — and `keyable`, the key type of a map, is `String` or `Number` and gives all of these. Named bounds and classes join with `+`, and inference joins what a parameter's uses need. A type bound `<T: B>` admits what conforms to `B` and gives what `B` has, though `Any` gives nothing, and stands alone. Built-ins are bounded the same way (`sort<T: orderable>`), and a use outside a bound is `E-TYPE-BOUND`. → [4.2](/reference/spec#42-type-syntax)
 
 ### Refinement types
 
@@ -242,7 +246,7 @@ m["APP_ENV"]            // map key, or a field whose name is not an identifier
 \(x: Number) -> x + 1   // lambda
 ```
 
-Records have a statically fixed field set and an absent optional key reads as null, so `.f` never fails at runtime; maps are for keys that vary, and `m[k]` fails on a missing key (`get_or` does not). → [6.8](/reference/spec#68-accessor-expressions)
+Records have a statically fixed field set and an absent optional key reads as null, so `.f` never fails at runtime; maps are for keys that vary, and `m[k]` fails on a missing key (`get_or` does not). A map's keys are traversed in the order `sort` gives them, and a number-keyed map is written as an object keyed by each number's text, which `cast` reads back. → [6.8](/reference/spec#68-accessor-expressions)
 
 ## Functions
 

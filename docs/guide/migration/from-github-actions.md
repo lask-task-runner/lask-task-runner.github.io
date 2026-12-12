@@ -146,7 +146,7 @@ Start from the `main.lask` of the [Make guide](/guide/migration/from-make#a-comp
 // names one (CI caches it between runs).
 go_cache = "#{get_env_or("GO_CACHE", "lask-go-cache")}:/root/.cache"
 
-go_images: Map<Environment> = {
+go_images: Map<String, Environment> = {
   "1.24": #golang:1.24-alpine,
   "1.25": #golang:1.25-alpine
 }
@@ -174,7 +174,7 @@ test_all(): Array<String> = all(map(keys(go_images), \(v) -> async test(go = v))
 // Postgres for the integration tests, published on the host, and the
 // way back to it from another container.
 db = #postgres:17-alpine{ env: { "POSTGRES_PASSWORD": "test" }, publish: ["55432:5432"] }
-db_host: Map<String | Null> = { "host.docker.internal": "host-gateway" }
+db_host: Map<String, String | Null> = { "host.docker.internal": "host-gateway" }
 db_url = "postgres://postgres:test@host.docker.internal:55432/postgres?sslmode=disable"
 
 internal serve_db(): String = $[db] docker-entrypoint.sh postgres
@@ -376,7 +376,7 @@ Jobs that exist only to put work in an order — `needs: [lint, test]` followed 
 | `actions/setup-go` etc. | `command { "go" } on #golang:1.25-alpine` |
 | `needs:` (ordering only) | calls in the task body |
 | jobs that run in parallel | `async` / `await`, `all([...])` |
-| `strategy.matrix` | a `Map<Environment>` and a parameter, or the matrix kept in YAML |
+| `strategy.matrix` | a `Map<String, Environment>` and a parameter, or the matrix kept in YAML |
 | `services:` | the service started by the task, stopped by `race` |
 | `env:` on a step | `get_env` / `get_env_or`, then `env:` on the environment |
 | <code v-pre>${{ secrets.X }}</code> | `env:` on the step, read with `get_env` into a `!!` binding |
