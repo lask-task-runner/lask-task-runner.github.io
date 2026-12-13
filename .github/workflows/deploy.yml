@@ -54,8 +54,8 @@ jobs:
       # reference, from its own help.
       - name: Install Lask
         env:
-          LASK_VERSION: v0.17.0
-          LASK_SHA256: 131af067d1d0c0eb72c086dbea8599fd5b82f84d54a4a26a2e0e2dc086f67497
+          LASK_VERSION: v0.23.0
+          LASK_SHA256: 63ff60eb2e2fe4053cc17a92f64f0f02a8f38ed7468275a44ea5ce12c4013c37
         run: |
           curl -fsSL -o lask.tar.gz \
             "https://github.com/lask-task-runner/lask/releases/download/${LASK_VERSION}/lask-${LASK_VERSION}-linux-amd64.tar.gz"

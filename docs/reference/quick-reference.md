@@ -66,7 +66,7 @@ $ lask run release --help
 | `lask secrets list \| check [fn]` | List the secret references in the environment; check that their stores can be reached and read. |
 | `lask check` | Static validation only. Nothing is evaluated, no image is pulled. |
 | `lask fmt [--check] [path...]` | Format the project's `.lask` files in place, listing the files it changed; `--check` changes nothing and fails if a file is not formatted (CI); `--stdin` formats standard input. |
-| `lask lsp serve` | The language server (LSP), on stdin and stdout, as an editor starts it. `lask serve`, its former name, still starts it. |
+| `lask lsp serve` | The language server (LSP), on stdin and stdout, as an editor starts it. |
 | `lask otel serve [--detach]` | A local viewer for the traces and logs of runs: Grafana, Tempo and Loki in one container, on `127.0.0.1` (Grafana on port 3000, OTLP on 4318); `--detach` leaves it running in the background. Nothing is kept once it stops. |
 | `lask otel stop` | Stop that viewer and remove it. |
 | `lask completion <shell>` | Emit a completion script (bash, zsh, fish). |
@@ -165,7 +165,7 @@ ports: Array<Port> = [80, 443]                                                  
 maybe: Port | Null = null
 ```
 
-A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`; with `where!!`, below, the warning `W-REFINEMENT-REFUTED`). A condition uses only what the prover can reason about: literals; `it`, earlier parameters and fields of records (`it.kind`); arithmetic, comparisons, `&& || !` and `? :`; and `length`, `size`, `is_empty`, `floor`, `ceil`, `abs`, `min`, `max`, `clamp`, `is_integer`, `mod`, `contains`, `starts_with`, `ends_with`, `contains_array` with a literal array, and `regex_test` with a literal pattern ([4.7](/reference/spec#47-refinement-types) has the whole list). A long condition may begin a line of its own:
+A refined type is still the type it refines (`Port` is a `Number` to the type checker). The condition is a contract, checked where a value enters the type: at each parameter, result, annotated value or binding, and on each element, field and union member that names a refined alias. A value that breaks it is `E-RUNTIME-REFINEMENT`, which `try` catches. A `case` arm `Port ->` is taken only when the condition holds. Arguments of `lask run` and `lask eval` are checked before anything runs (`E-CLI-USAGE`), and `--help` prints the condition. A constant that breaks a condition, such as `deploy(replicas = 0)`, is refused by `lask check` (`E-TYPE-REFINEMENT`; with `where!!`, below, the warning `W-REFINEMENT-REFUTED`). A condition uses only what the prover can reason about: literals; `it`, earlier parameters and fields of records (`it.kind`); arithmetic, comparisons, `&& || !` and `? :`; and `length`, `size`, `is_empty`, `floor`, `ceil`, `abs`, `min`, `max`, `clamp`, `is_integer`, `mod`, `contains`, `starts_with`, `ends_with`, `contains_array` with a literal array, and `regex_test` and `regex_full_test` with a literal pattern ([4.7](/reference/spec#47-refinement-types) has the whole list). A long condition may begin a line of its own:
 
 ```lask
 type Config = Record<kind: String, path: String>
@@ -531,7 +531,7 @@ publish(--tag: String = "latest"): String =
 | Group | Functions |
 | --- | --- |
 | Numbers | `add` `sub` `mul` `div` `mod` `abs` `floor` `ceil` `round` `is_integer` `min` `max` `sum` `pow` `sqrt` `clamp` |
-| Strings | `length` `concat` `trim` `to_lower` `to_upper` `split` `join` `replace` `contains` `starts_with` `ends_with` `index_of` `substring` `pad_start` `pad_end` `repeat` `lines` `to_string` `to_number` `regex_test` `regex_match` `regex_replace` |
+| Strings | `length` `concat` `trim` `to_lower` `to_upper` `split` `join` `replace` `contains` `starts_with` `ends_with` `index_of` `substring` `pad_start` `pad_end` `repeat` `lines` `to_string` `to_number` `regex_test` `regex_full_test` `regex_match` `regex_replace` |
 | Arrays | `map` `filter` `reduce` `for_each` `append` `concat_array` `size` `is_empty` `first` `last` `slice` `take` `drop` `reverse` `sort` `sort_by` `contains_array` `index_of_array` `find` `find_index` `every` `any` `flatten` `flat_map` `zip` `unique` `range` `enumerate` |
 | Maps | `get` `get_or` `has_key` `keys` `values` `set` `remove` `merge` `entries` `from_entries` `map_values` |
 | Commands | `run` `shell_quote` `with_container` |

@@ -15,7 +15,7 @@ node_image = #node:24.21.0-bookworm
 // on, so a node_modules from macOS does not load in Linux, nor the reverse.
 modules_volume = "lask-docs-node-modules:/work/node_modules"
 
-quiet: Map<String> = {
+quiet: Map<String, String> = {
   "npm_config_update_notifier": "false",
   "npm_config_fund": "false",
   "npm_config_audit": "false"
@@ -52,12 +52,16 @@ internal default_tools_src(): String = get_env_or("TOOLS_SRC", "../lask-module-t
 // It runs on the host: it needs the lask binary, which the Node container
 // does not have.
 internal module_help(tools_src: String) = do {
-  listed: Record<versions: Array<Map<String>>> = cast(from_json(read_file("versions.json", #local)))
+  listed: Record<versions: Array<Map<String, String>>> = cast(from_json(read_file("versions.json", #local)))
   for (v : listed.versions) {
     ref = get_or(v, "tools", "")
+    // The lask release to ask, when the module needs a newer one than
+    // this; module-help.sh downloads it.
+    help_lask = get_or(v, "help_lask", "")
     case {
       ref == "" -> "no module reference for #{v["version"]}"
-      else -> $[#local] sh scripts/module-help.sh #{tools_src} #{ref} #{".module-help/tools-#{ref}"}
+      help_lask == "" -> $[#local] sh scripts/module-help.sh #{tools_src} #{ref} #{".module-help/tools-#{ref}"}
+      else -> $[#local] sh scripts/module-help.sh #{tools_src} #{ref} #{".module-help/tools-#{ref}"} #{help_lask}
     }
   }
 }
@@ -191,9 +195,9 @@ internal rewrite_lines(file: String, pattern: String, replacement: String) = do 
 internal json_string(s: String): String = to_json(s)
 
 // versions.json, in the layout it is written in by hand.
-internal versions_json(entries: Array<Map<String>>): String = do {
-  keys_in_order = ["version", "site", "lask", "tools"]
-  entry = \(v: Map<String>) -> do {
+internal versions_json(entries: Array<Map<String, String>>): String = do {
+  keys_in_order = ["version", "site", "lask", "tools", "help_lask"]
+  entry = \(v: Map<String, String>) -> do {
     fields = map(filter(keys_in_order, \(k: String) -> has_key(v, k)), \(k: String) -> "      #{json_string(k)}: #{json_string(v[k])}")
     "    {\n#{join(fields, ",\n")}\n    }"
   }
@@ -216,7 +220,7 @@ release(version: String, next: String) = do {
   tag = "v#{version}"
   $[#local] git switch -q main && git pull -q --ff-only origin main
   $[#local] git diff --quiet && git diff --cached --quiet || { echo 'the working tree has uncommitted changes' >&2; exit 1; }
-  listed: Record<versions: Array<Map<String>>> = cast(from_json(read_file("versions.json", #local)))
+  listed: Record<versions: Array<Map<String, String>>> = cast(from_json(read_file("versions.json", #local)))
   current = first(listed.versions)
   require(current["version"] == version && current["site"] == "HEAD", "versions.json does not start with #{version} at HEAD")
   existing = $[#local] git ls-remote --tags origin refs/tags/docs-#{version}
@@ -231,7 +235,7 @@ release(version: String, next: String) = do {
   $[#local] git diff --quiet -- docs/guide || git commit -q -m "Name #{version} as the release in Getting started and Running in CI" -- docs/guide/getting-started.md docs/guide/ci.md
   $[#local] git tag docs-#{version}
 
-  frozen = map(listed.versions, \(v: Map<String>) -> case {
+  frozen = map(listed.versions, \(v: Map<String, String>) -> case {
     v["version"] == version -> set(v, "site", "docs-#{version}")
     else -> v
   })
