@@ -7,12 +7,46 @@
 # the lask binary: lask's own help is the reference, so nothing here parses
 # Lask source.
 #
-#   sh scripts/module-help.sh <module checkout> <ref> <out dir>
+#   sh scripts/module-help.sh <module checkout> <ref> <out dir> [<lask tag>]
+#
+# With a lask tag (v0.23.0), the help is asked of that release of lask,
+# downloaded once into .module-help/bin/, not of the lask on PATH: a
+# module version may need a newer lask than the one that builds the site
+# (tools 0.11 writes Map<K, V>, which lask 0.23 reads first).
 set -eu
 
 src=$1
 ref=$2
 out=$3
+lask_tag=${4:-}
+
+if [ -n "$lask_tag" ]; then
+  bin=$(pwd)/.module-help/bin/$lask_tag
+  if [ ! -x "$bin/lask" ]; then
+    case "$(uname -s)-$(uname -m)" in
+      Linux-x86_64) target=linux-amd64 ;;
+      Darwin-arm64) target=macos-arm64 ;;
+      Darwin-x86_64) target=macos-amd64 ;;
+      *) echo "module-help: no lask release for $(uname -s)-$(uname -m)" >&2; exit 1 ;;
+    esac
+    archive=lask-$lask_tag-$target.tar.gz
+    url=https://github.com/lask-task-runner/lask/releases/download/$lask_tag
+    dl=$(mktemp -d)
+    curl -fsSL -o "$dl/$archive" "$url/$archive"
+    # GitHub records each asset's sha256 as its digest.
+    curl -fsSL -o "$dl/release.json" "https://api.github.com/repos/lask-task-runner/lask/releases/tags/$lask_tag"
+    sum=$(node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const a = r.assets.find((a) => a.name === process.argv[2]); console.log(a && a.digest ? a.digest.replace(/^sha256:/, "") : "")' "$dl/release.json" "$archive")
+    if [ -z "$sum" ]; then
+      echo "module-help: no digest for $archive" >&2
+      exit 1
+    fi
+    (cd "$dl" && printf '%s  %s\n' "$sum" "$archive" > "$archive.sha256" && if command -v sha256sum >/dev/null; then sha256sum -c "$archive.sha256"; else shasum -a 256 -c "$archive.sha256"; fi) >/dev/null
+    mkdir -p "$bin"
+    tar -xzf "$dl/$archive" -C "$bin" lask
+    rm -rf "$dl"
+  fi
+  PATH=$bin:$PATH
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -32,10 +66,13 @@ out=$(cd "$out" && pwd)
 # the last line; the option help comes first.
 cd "$tmp"
 
-# A module with dependencies of its own (tools 0.11 imports types) loads
-# only once they are fetched into its cache.
+# A module with dependencies of its own (tools 0.11 imports types and
+# access) loads only once they are fetched into its cache. sync fetches
+# the modules first and then pulls every image the module names, which
+# the help does not need: an engine it cannot reach stops it after the
+# modules. The lask check below says whether they loaded.
 if [ -f lask.json ]; then
-  lask sync </dev/null >/dev/null
+  DOCKER_HOST=unix:///nonexistent.sock LASK_CONTAINER_ENGINE=docker lask sync </dev/null >/dev/null 2>&1 || true
 fi
 
 # A module this lask cannot load gives no listing, and the usage text the
