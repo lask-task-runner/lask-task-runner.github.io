@@ -32,6 +32,12 @@ out=$(cd "$out" && pwd)
 # the last line; the option help comes first.
 cd "$tmp"
 
+# A module with dependencies of its own (tools 0.11 imports types) loads
+# only once they are fetched into its cache.
+if [ -f lask.json ]; then
+  lask sync </dev/null >/dev/null
+fi
+
 # A module this lask cannot load gives no listing, and the usage text the
 # pipes below keep would only fail later, as JSON that does not parse.
 # Fail here instead, with lask's own diagnostics.

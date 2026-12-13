@@ -114,3 +114,9 @@ The script only ever asks the binary, so it keeps working across upgrades. Compl
 
 The language server also formats a file, with the same rules as `lask fmt`: run **Format Document** in VS Code, or set `editor.formatOnSave` to format on every save.
 
+It finds names the same way `lask check` does, in every module the project loads, including its dependencies:
+
+- **Go to Definition** and **Find All References** work on functions, local bindings, types, access declarations, classes and their methods, namespaces, import paths, and command words.
+- **Rename Symbol** renames a name in every module of the project that uses it. It refuses a rename that would change what the program means, such as renaming a declaration in a dependency or a keyword parameter that callers pass by name.
+- An **inlay hint** shows the environment a command expression runs in when the code does not write one. The `lask.inlayHints` setting turns these hints off.
+
