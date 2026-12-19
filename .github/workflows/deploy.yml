@@ -74,6 +74,8 @@ jobs:
       - run: lask run build --lask-src lask-src --tools-src tools-src
         env:
           GOATCOUNTER: ${{ vars.GOATCOUNTER }}
+          # scripts/module-help.sh reads release digests from the GitHub API.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - uses: actions/configure-pages@v6
         if: github.event_name != 'pull_request'
