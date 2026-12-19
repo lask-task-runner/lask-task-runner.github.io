@@ -51,7 +51,7 @@ $ lask run release --help
 | --- | --- |
 | `lask run <fn> [args...]` | Execute a task. Writes **nothing** to stdout. |
 | `lask eval <fn> [args...]` | Same, and writes the return value to stdout (JSON by default). |
-| `lask cmd <prog> [args...]` | Run a declared command in its declared image, stdio passed through. |
+| `lask cmd <prog> [args...]` | Run a declared command in its declared image, stdio passed through. A `--` after `<prog>` reaches the program (`lask cmd kubectl run t -i --image=alpine -- sh -c 'id'`); one before it ends lask's own options. |
 | `lask repl` | Evaluate expressions interactively. `:r` reloads the module, keeping what was typed. |
 | `lask sync [--frozen] [--prune]` | Fetch dependencies, pull and build images and write the lock, showing progress and ending with a table of every module and image; `--frozen` fails instead of changing anything (CI); `--prune` removes dependencies no `.lask` file imports. |
 | `lask deps list` | Every dependency, what `lask.json` requests and the lock pins, and its status: `ok`, `stale`, `unused`, `not cached`, … |
@@ -100,7 +100,20 @@ internal helper() = 1               // not visible outside this module
 export public_task() = 2            // the default; the marker just states it
 ```
 
-One file is one module. Every top-level declaration is public unless marked `internal`. A declaration ends at a newline (or `;`); it continues across lines after `=`, `,`, `:`, `?`, `->`, `!`, an unclosed bracket, or a binary operator at either end of the break, and before a line-leading `?` or `:` of a conditional.
+One file is one module. Every top-level declaration is public unless marked `internal`. A declaration ends at a newline (or `;`); it continues across lines after `=`, `,`, `:`, `?`, `->`, `!`, an unclosed bracket, or a binary operator at either end of the break, and before a line-leading `?` or `:` of a conditional. In a top-level declaration whose `=` has not come yet, a line that begins with `where`, `within` or `=` continues the header, so a long signature can put each on a line of its own:
+
+```lask
+deploy(--version: Version, --replicas: Replicas = 2): String
+  within Sandboxed
+  = do { ... }
+
+targets = [
+  "linux-amd64",
+  "darwin-arm64",                   // a trailing comma is allowed in any bracketed list
+]
+```
+
+A list in brackets may end with a comma after its last item: parameters, arguments, array and object literals, run options, access constraints, import and export names, and the type arguments, type parameters and record fields in `<...>`. `[1, 2,]` is `[1, 2]`; a lone `,` is still an error, and `lask fmt` keeps a trailing comma only when the closing bracket is on its own line.
 
 ```lask
 import { add, Config } from "./lib/math.lask"   // named, may rename with `as`
@@ -317,9 +330,12 @@ $[#alpine:3.20] uname -a        // explicit environment
 $[env] sh -lc 'echo hi'         // any expression of type Environment
 ${ git rev-parse HEAD } |> trim // braced: ends at its closing brace
 $*[#local]{ ls dist }           // braced, with a stream and an environment
+// Nothing after the head: the command string is the next line.
+test_web() = $[#node:24-alpine]
+  cd web && npm ci && npm test
 ```
 
-A command string runs **to the end of the line** — nothing of the enclosing expression may follow it on that line. End the line with `\` to continue it, and put `|> trim` on the next line to keep piping. A command in the `?` branch of a conditional likewise needs the `: ...` on the next line. Writing `$ cmd |> trim` on one line is `E-TYPE-COMMAND-SYNTAX`, since the shell would read it as `| >`.
+A command string runs **to the end of the line** — nothing of the enclosing expression may follow it on that line. End the line with `\` to continue it, and put `|> trim` on the next line to keep piping. A command in the `?` branch of a conditional likewise needs the `: ...` on the next line. Writing `$ cmd |> trim` on one line is `E-TYPE-COMMAND-SYNTAX`, since the shell would read it as `| >`. When nothing follows the head (`$`, its stream and its `[env]`) on its line, the command string is the next line, which must be indented deeper than the head's line and not be blank; a long environment then leaves the command its own line. A command string is never empty.
 
 A **braced** command, `${ ... }` (whitespace before the `{` is allowed), ends at its closing brace, so it can sit anywhere an expression can: `[${ uname -s }, ${ uname -m }]`, `c ? ${ echo a } : ${ echo b }`, `\() -> ${ make test }`. Braces inside are counted whatever the quoting, so JSON, `awk '{...}'` and `${HOME}` need nothing; `\{` and `\}` go through as written without being counted, and a lone brace inside quotes is written `#{"}"}`. It may span lines where the shell continues the command — after `|`, `&&`, `||` — but a newline between two commands is an error, because only the last one's exit code would be checked: join them with `&&`. `#{e}` interpolates a stringifiable value (`String | Null` is not one: resolve it first). In a command it is escaped for the quotes it sits in, so it reaches the program as text: one word outside quotes (`$ cp #{src} dist/`), and plain text inside `"..."` or `'...'`. `#!{e}` goes in unescaped, for the shell to parse — say, flags your code chose: `$ go build #!{flags}`. Never put an argument or a file's contents in it. It exists only in a command; in a string, `"#!{x}"` is just text, and `\#!{` writes a literal one in a command.
 

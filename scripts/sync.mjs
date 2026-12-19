@@ -80,6 +80,7 @@ const PROJECT_TITLES = {
   "local-llm": "Local LLM",
   "nextjs-e2e": "Next.js end-to-end tests",
   "go-supply-chain": "Go supply chain",
+  "webapp-on-kube": "Web app on Kubernetes",
 };
 
 const titleFromSlug = (slug) =>
