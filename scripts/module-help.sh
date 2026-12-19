@@ -33,8 +33,16 @@ if [ -n "$lask_tag" ]; then
     url=https://github.com/lask-task-runner/lask/releases/download/$lask_tag
     dl=$(mktemp -d)
     curl -fsSL -o "$dl/$archive" "$url/$archive"
-    # GitHub records each asset's sha256 as its digest.
-    curl -fsSL -o "$dl/release.json" "https://api.github.com/repos/lask-task-runner/lask/releases/tags/$lask_tag"
+    # GitHub records each asset's sha256 as its digest. The API allows a
+    # runner's shared address few calls without a token, so GITHUB_TOKEN,
+    # when set, goes with the request (on curl's standard input, not its
+    # command line).
+    api=https://api.github.com/repos/lask-task-runner/lask/releases/tags/$lask_tag
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+      printf 'header = "Authorization: Bearer %s"\n' "$GITHUB_TOKEN" | curl -fsSL --retry 3 -K - -o "$dl/release.json" "$api"
+    else
+      curl -fsSL --retry 3 -o "$dl/release.json" "$api"
+    fi
     sum=$(node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const a = r.assets.find((a) => a.name === process.argv[2]); console.log(a && a.digest ? a.digest.replace(/^sha256:/, "") : "")' "$dl/release.json" "$archive")
     if [ -z "$sum" ]; then
       echo "module-help: no digest for $archive" >&2
