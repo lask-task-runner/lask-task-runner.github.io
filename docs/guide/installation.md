@@ -16,7 +16,7 @@ $ brew install lask
 
 ```bash
 $ VERSION=$(curl -fsSL https://api.github.com/repos/lask-task-runner/lask/releases/latest | grep -m1 '"tag_name"' | cut -d '"' -f4)
-$ TARGET=linux-amd64 # or macos-amd64, macos-arm64
+$ TARGET=linux-amd64 # or linux-arm64, macos-amd64, macos-arm64
 $ curl -fsSL -o lask.tar.gz "https://github.com/lask-task-runner/lask/releases/download/${VERSION}/lask-${VERSION}-${TARGET}.tar.gz"
 $ tar -xzf lask.tar.gz
 $ sudo mv ./lask /usr/local/bin
@@ -30,11 +30,12 @@ Uninstall with `sudo rm /usr/local/bin/lask`.
 
 ```bash
 $ VERSION=$(curl -fsSL https://api.github.com/repos/lask-task-runner/lask/releases/latest | grep -m1 '"tag_name"' | cut -d '"' -f4)
-$ curl -fsSL -o lask.deb "https://github.com/lask-task-runner/lask/releases/download/${VERSION}/lask-${VERSION}-linux-amd64.deb"
+$ ARCH=$(dpkg --print-architecture) # amd64 or arm64
+$ curl -fsSL -o lask.deb "https://github.com/lask-task-runner/lask/releases/download/${VERSION}/lask-${VERSION}-linux-${ARCH}.deb"
 $ sudo dpkg -i lask.deb
 ```
 
-amd64 only; on another architecture, take the tarball above. Uninstall with `sudo apt remove lask`.
+For amd64 and arm64 (from 0.25.0; earlier releases have an amd64 package only). Uninstall with `sudo apt remove lask`.
 
 :::
 
