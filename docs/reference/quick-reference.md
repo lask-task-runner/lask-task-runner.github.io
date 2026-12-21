@@ -52,7 +52,7 @@ $ lask run release --help
 | `lask run <fn> [args...]` | Execute a task. Writes **nothing** to stdout. |
 | `lask eval <fn> [args...]` | Same, and writes the return value to stdout (JSON by default). |
 | `lask cmd <prog> [args...]` | Run a declared command in its declared image, stdio passed through. A `--` after `<prog>` reaches the program (`lask cmd kubectl run t -i --image=alpine -- sh -c 'id'`); one before it ends lask's own options. |
-| `lask repl` | Evaluate expressions interactively. `:r` reloads the module, keeping what was typed. |
+| `lask repl` | Evaluate expressions interactively. `:r` reloads the module, keeping what was typed. Without a `main.lask` it starts from an empty module. |
 | `lask sync [--frozen] [--prune]` | Fetch dependencies, pull and build images and write the lock, showing progress and ending with a table of every module and image; `--frozen` fails instead of changing anything (CI); `--prune` removes dependencies no `.lask` file imports. |
 | `lask deps list` | Every dependency, what `lask.json` requests and the lock pins, and its status: `ok`, `stale`, `unused`, `not cached`, … |
 | `lask deps graph [name] [--depth n]` | The dependency graph from the entry module; with a name, only the paths that reach it. |
