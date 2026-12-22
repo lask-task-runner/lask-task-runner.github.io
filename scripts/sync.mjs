@@ -2,7 +2,10 @@
 //
 // The lask repository stays the single source: its doc/ and example/
 // are read here and written into docs/ on every build, so the
-// generated pages are never committed (see .gitignore).
+// generated pages are never committed (see .gitignore). example/ is a
+// submodule, the lask-examples repository at the commit lask pins, so the
+// checkout needs `git submodule update --init`. A lask from before that
+// carries the files itself, and both are read here.
 //
 //   LASK_SRC=../lask node scripts/sync.mjs
 
@@ -16,6 +19,8 @@ const REPO = "https://github.com/lask-task-runner/lask";
 const SITE_URL = "https://lask-task-runner.github.io/";
 const BRANCH = process.env.LASK_REF ?? "main";
 
+const EXAMPLES_REPO = "https://github.com/lask-task-runner/lask-examples";
+
 const MEDIA = /\.(png|jpe?g|gif|svg|webp|mp4)$/i;
 const SKIP_FILES = new Set(["lask.lock.json", ".gitignore", ".DS_Store"]);
 
@@ -23,6 +28,33 @@ if (!fs.existsSync(path.join(SRC, "doc", "spec.md"))) {
   console.error(`sync: ${SRC} is not a lask checkout (set LASK_SRC)`);
   process.exit(1);
 }
+
+if (!fs.existsSync(path.join(SRC, "example", "README.md"))) {
+  console.error(`sync: ${SRC}/example is empty (run: git -C ${SRC} submodule update --init)`);
+  process.exit(1);
+}
+
+const git = (dir, ...args) =>
+  execFileSync("git", ["-c", "safe.directory=*", "-C", dir, ...args], { encoding: "utf8" });
+
+// The commit of lask-examples, or null where example/ is part of lask.
+const EXAMPLES_COMMIT = fs.existsSync(path.join(SRC, "example", ".git"))
+  ? git(path.join(SRC, "example"), "rev-parse", "HEAD").trim()
+  : null;
+
+// Where a path of the lask checkout is found by a reader: the repository,
+// the ref, and the path in it.
+function locate(rel) {
+  if (EXAMPLES_COMMIT && (rel === "example" || rel.startsWith("example/"))) {
+    return { repo: EXAMPLES_REPO, name: "lask-examples", ref: EXAMPLES_COMMIT, path: rel.slice("example/".length) };
+  }
+  return { repo: REPO, name: "lask", ref: BRANCH, path: rel };
+}
+
+const githubUrl = (rel) => {
+  const at = locate(rel);
+  return `${at.repo}/${isDir(rel) ? "tree" : "blob"}/${at.ref}/${at.path}`;
+};
 
 const read = (rel) => fs.readFileSync(path.join(SRC, rel), "utf8");
 const exists = (rel) => fs.existsSync(path.join(SRC, rel));
@@ -150,7 +182,7 @@ function resolveLink(target, fromRel, { localAnchors = {} } = {}) {
   }
 
   if (!exists(rel)) console.warn(`sync: ${fromRel}: broken link ${target}`);
-  return `${REPO}/${isDir(rel) ? "tree" : "blob"}/${BRANCH}/${rel}${anchor}`;
+  return githubUrl(rel) + anchor;
 }
 
 // Rewrites links outside fenced code blocks only.
@@ -196,7 +228,12 @@ function sections(md) {
   return out;
 }
 
-const source = (rel) => ({ source: rel });
+// Where a page is edited: config.mts makes the URL from `source` for a page
+// from lask; one from lask-examples is edited on that repository's main.
+const source = (rel) => {
+  const at = locate(rel);
+  return at.repo === EXAMPLES_REPO ? { source: rel, editUrl: `${EXAMPLES_REPO}/edit/main/${at.path}` } : { source: rel };
+};
 
 // Joining sections leaves runs of blank lines; Markdown renders them the
 // same, but they make the generated files hard to read and diff.
@@ -210,9 +247,12 @@ const collapseBlankLines = (md) =>
 const dropTableOfContents = (md) =>
   md.replace(/^## Table of Contents\n[\s\S]*?(?=^## )/m, "");
 
-// How to get a copy of a directory of the lask repository.
-const cloneBlock = (dirRel) =>
-  "```bash\n" + `git clone ${REPO}.git\n` + `cd lask/${dirRel}\n` + "```\n";
+// How to get a copy of an example's directory.
+const cloneCommands = (dirRel) => {
+  const at = locate(dirRel);
+  return `git clone ${at.repo}.git\ncd ${at.name}/${at.path}`;
+};
+const cloneBlock = (dirRel) => "```bash\n" + cloneCommands(dirRel) + "\n```\n";
 
 // ---------------------------------------------------------------------------
 // Reference: doc/*.md, whole
@@ -249,9 +289,12 @@ const lang = (rel) => {
 // Every tracked source file in a directory, main.lask first. Tracked only,
 // so a local checkout gives the same pages as CI's fresh clone.
 function sourceFiles(dirRel) {
-  const files = execFileSync("git", ["-c", "safe.directory=*", "-C", SRC, "ls-files", "-z", "--", dirRel], { encoding: "utf8" })
+  // Asked from inside the directory, which may be in the submodule.
+  const files = git(path.join(SRC, dirRel), "ls-files", "-z", "--", ".")
     .split("\0")
-    .filter((f) => f && !SKIP_FILES.has(path.posix.basename(f)) && !MEDIA.test(f));
+    .filter(Boolean)
+    .map((f) => `${dirRel}/${f}`)
+    .filter((f) => !SKIP_FILES.has(path.posix.basename(f)) && !MEDIA.test(f));
   const main = `${dirRel}/main.lask`;
   return [main, ...files.filter((f) => f !== main).sort()].filter(exists);
 }
@@ -304,7 +347,7 @@ write(
 for (const t of topics) {
   const dirRel = `example/02-language/${t.dir}`;
   const files = sourceFiles(dirRel);
-  const tree = `${REPO}/tree/${BRANCH}/${dirRel}`;
+  const at = locate(dirRel);
   const pure = t.needs === "Lask only";
   const howToTry =
     files.length === 1
@@ -327,7 +370,7 @@ for (const t of topics) {
       howToTry +
       cloneBlock(dirRel) +
       `\n## Source\n\n` +
-      `${files.length === 1 ? "This is" : "These are"} [${dirRel}](${tree}) in the lask repository.\n\n` +
+      `${files.length === 1 ? "This is" : "These are"} [${at.path}](${githubUrl(dirRel)}) in the ${at.name} repository.\n\n` +
       codeGroup(dirRel),
   );
 }
@@ -352,13 +395,13 @@ const projects = projectDirs.map((d) => ({
 for (const p of projects) {
   const dirRel = `example/01-projects/${p.dir}`;
   const readmeRel = `${dirRel}/README.md`;
-  const tree = `${REPO}/tree/${BRANCH}/${dirRel}`;
+  const at = locate(dirRel);
   // A README is written for someone standing in a checkout, so its first
-  // `cd example/...` becomes a clone on the site, where there is none.
+  // `cd <directory>` becomes a clone on the site, where there is none.
   const fromCheckout = (md) =>
     md.replace(
-      new RegExp(`^cd ${dirRel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*$`, "m"),
-      `git clone ${REPO}.git\ncd lask/${dirRel}`,
+      new RegExp(`^cd ${at.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*$`, "m"),
+      cloneCommands(dirRel),
     );
   const body = exists(readmeRel)
     ? collapseBlankLines(fromCheckout(rewriteLinks(normalizeFences(read(readmeRel)), readmeRel)))
@@ -369,7 +412,7 @@ for (const p of projects) {
       `# ${p.title}\n\n` +
       (p.needs ? `<Badge type="info" text="Needs: ${p.needs}" />\n\n` : "") +
       body.replace(/^# .+\n/, "") +
-      `\n---\n\nThe whole project is on GitHub: [${dirRel}](${tree}).\n`,
+      `\n---\n\nThe whole project is on GitHub: [${at.path}](${githubUrl(dirRel)}).\n`,
   );
 }
 

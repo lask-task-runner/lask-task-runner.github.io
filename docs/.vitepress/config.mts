@@ -79,7 +79,7 @@ export default defineConfig({
   transformPageData(pageData) {
     const source = pageData.frontmatter.source;
     if (source) {
-      pageData.frontmatter.editUrl = `${REPO}/edit/${laskEditBranch}/${source}`;
+      pageData.frontmatter.editUrl ??= `${REPO}/edit/${laskEditBranch}/${source}`;
     }
   },
 

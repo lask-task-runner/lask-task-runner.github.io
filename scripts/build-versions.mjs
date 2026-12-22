@@ -109,6 +109,9 @@ for (const v of resolved) {
     "-u", "git -c safe.directory=* upload-pack", LASK, laskDir,
   ]);
   git(laskDir, "checkout", "-q", "--detach", v.laskCommit);
+  // example/ is a submodule since 0.25.0, at the commit this version pins.
+  // Earlier versions carry the files themselves.
+  if (fs.existsSync(path.join(laskDir, ".gitmodules"))) git(laskDir, "submodule", "update", "-q", "--init", "example");
 
   // The site sources: this checkout, or an older ref exported beside it,
   // sharing this checkout's node_modules.
