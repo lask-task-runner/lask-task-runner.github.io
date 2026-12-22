@@ -6,11 +6,11 @@ If you haven't yet, start with [Getting started](/guide/getting-started), [Your 
 
 ## How to try a topic
 
-Every topic lives in the lask repository, under `example/02-language/`. Clone it once:
+Every topic lives in the [lask-examples](https://github.com/lask-task-runner/lask-examples) repository, under `02-language/`. Clone it once:
 
 ```bash
-git clone https://github.com/lask-task-runner/lask.git
-cd lask/example/02-language/02-functions
+git clone https://github.com/lask-task-runner/lask-examples.git
+cd lask-examples/02-language/02-functions
 lask check
 lask eval greet alice --prefix hi
 ```

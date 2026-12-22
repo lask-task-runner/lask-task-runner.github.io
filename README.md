@@ -8,9 +8,11 @@ Most pages are generated from the lask repository at build time by [scripts/sync
 
 | Page | Source in lask |
 | --- | --- |
-| Language guide topics, and the overview's topic table | `example/02-language/` (the README and each topic's files) |
-| Examples | `example/01-projects/*/README.md` |
+| Language guide topics, and the overview's topic table | `example/02-language/` (the README and each topic's files), from [lask-examples](https://github.com/lask-task-runner/lask-examples) |
+| Examples | `example/01-projects/*/README.md`, from lask-examples |
 | Reference → Language specification, Compatibility policy | `doc/spec.md`, `doc/compatibility.md` |
+
+`example/` is a submodule of lask: a version's pages come from the lask-examples commit its lask pins, so a change there appears once lask moves the pin. `build` and `preview` fetch that commit themselves; `dev` and `pages` read the checkout as it is, so run `git submodule update --init` in it first.
 
 Each version also has `llms.txt` and `llms-full.txt`, an index for coding agents and the pages they need in one file, written by [scripts/llms.mjs](scripts/llms.mjs) from that version's pages; `/llms.txt` is the default version's.
 
