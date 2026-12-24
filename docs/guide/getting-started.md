@@ -126,7 +126,7 @@ $ lask eval cowsay-hello Lask 2>/dev/null
 " ______________ \n< Hello, Lask! >\n -------------- \n        \\   ^__^\n ..."
 ```
 
-::: tip On Apple silicon
+::: tip On Apple silicon and ARM Linux
 `rancher/cowsay` is built for `linux/amd64` only. On an arm64 Mac, Docker runs it under emulation and the log has one more line:
 
 ```text
@@ -134,6 +134,8 @@ $ lask eval cowsay-hello Lask 2>/dev/null
 ```
 
 It is harmless. To ask for that platform explicitly and remove the warning, write the image as `#rancher/cowsay(platform = "linux/amd64")` and run `lask sync` again.
+
+Docker Engine on ARM Linux, such as a Raspberry Pi, has no emulation until you install it, and the task fails with `Exec format error`: see [Troubleshooting](/guide/troubleshooting#exec-format-error-on-arm-linux).
 :::
 
 ## Names on the command line

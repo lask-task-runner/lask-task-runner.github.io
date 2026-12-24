@@ -97,6 +97,21 @@ Lask runs every command with `/bin/sh` in the container, and this image has no s
 
 The image is built only for `linux/amd64`, so Docker runs it under emulation. It works, more slowly. To state the platform and remove the warning, add it to the image: `#rancher/cowsay(platform = "linux/amd64")`, then run `lask sync`.
 
+### `Exec format error` on ARM Linux
+
+```text
+2| WARNING: The requested image's platform (linux/amd64) does not match the detected host platform (linux/arm64/v8) and no specific platform was requested
+2| [FATAL tini (7)] exec /bin/sh failed: Exec format error
+```
+
+The image is built only for `linux/amd64`, and Docker Engine on Linux, unlike Docker Desktop, does not come with emulation. Use an image that is also published for `linux/arm64`, or install the emulator, as [Docker's documentation](https://docs.docker.com/build/building/multi-platform/#qemu) describes:
+
+```bash
+$ docker run --privileged --rm tonistiigi/binfmt --install amd64
+```
+
+It lasts until the machine restarts.
+
 ## Commands
 
 ### A command fails and "wrote nothing to stderr"
