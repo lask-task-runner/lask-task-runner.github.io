@@ -1,8 +1,14 @@
 {
   "versions": [
     {
-      "version": "0.25.0",
+      "version": "0.26.0",
       "site": "HEAD",
+      "lask": "dev",
+      "tools": "v0.11.0"
+    },
+    {
+      "version": "0.25.0",
+      "site": "docs-0.25.0",
       "lask": "dev",
       "tools": "v0.11.0"
     },
