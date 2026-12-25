@@ -143,6 +143,7 @@ export default defineConfig({
           items: [
             { text: "Migrating from Make", link: "/guide/migration/from-make" },
             { text: "Migrating from GitHub Actions", link: "/guide/migration/from-github-actions" },
+            { text: "Upgrading to 0.26", link: "/guide/migration/to-0.26" },
           ],
         },
         { text: "Next", items: [{ text: "Language guide", link: "/language/" }] },
