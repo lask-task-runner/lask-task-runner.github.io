@@ -35,6 +35,15 @@ E-MODULE-LOCK-STALE: the images in the lock file are out of date (--frozen)
 
 Run `lask sync` locally and commit the lock file to fix it.
 
+A job that runs one task can prepare only the images that task uses, by naming it:
+
+```bash
+lask sync --frozen lint    # only the images lint uses
+lask run lint
+```
+
+This helps when a workflow splits tasks into jobs, since no job waits for an image it doesn't run. It still fails if the lock misses an image that another task uses, or if that image's Dockerfile or `inputs` list changed. It doesn't pull the other images, so it can't check that they still match their digest, or that they have the programs declared on them. Have one job run `lask sync --frozen` without a name if no other job covers them.
+
 `lask check` exits with code 1 on an error. It runs nothing and doesn't use Docker. It does need the project's dependencies and never fetches them itself. On a fresh runner it therefore comes after `lask sync`. Run it before sync and a project with dependencies fails like this:
 
 ```text
@@ -80,7 +89,7 @@ Notes on the workflow:
 
 - **Release archives.** Release tags start with `v`, and the archive holds the single `lask` binary. GitHub records the `sha256` of each archive. The value above is for `v0.25.0` on `linux-amd64`; when you change the version, look up the new one with `gh release view <tag> --repo lask-task-runner/lask --json assets`, which lists each archive's `digest`. Other platforms' archives are on the [releases page](https://github.com/lask-task-runner/lask/releases).
 - **Actions pinned by commit.** A tag such as `@v4` can be moved to other code; a commit SHA can't. The comment keeps the version readable.
-- **Images are pulled on every run.** A fresh runner has no images, and `lask sync --frozen` pulls them each time. Pick small images where you can.
+- **Images are pulled on every run.** A fresh runner has no images, and `lask sync --frozen` pulls them each time, and builds those that come from a Dockerfile. Pick small images where you can, and name the task in a job that runs only one: `lask sync --frozen lint`.
 
 The [Next.js example](/examples/nextjs-e2e#in-ci) has a workflow that also uploads a test report when the job fails. It installs the latest release; pin it as above.
 

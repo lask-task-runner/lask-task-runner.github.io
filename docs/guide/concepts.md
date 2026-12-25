@@ -166,6 +166,16 @@ An `access` declaration is imported and exported like a type alias. It can give 
 
 `lask sync` pulls every image the project uses, builds every image it has a Dockerfile for, fetches any [dependencies](#dependencies), and writes **`lask.lock.json`**. The lock file records the digest of each image and the content hash of each dependency. Commit it: `run` and `eval` use exactly what it pins, and never pull or build anything themselves. A missing image is an error that tells you to run `lask sync`.
 
+`lask sync <function>` pulls and builds only the images that function uses, and leaves the others alone. It still fetches every dependency.
+
+A Dockerfile that copies files from the project lists them in `inputs`, as files or directories relative to the build context:
+
+```lask
+app = #./Dockerfile(inputs = ["package.json", "package-lock.json"])
+```
+
+The build gets those files and nothing else, so a `COPY` of any other file fails. When one of them changes, tasks that use the image stop with `E-IO-IMAGE-MISSING` until `lask sync` builds it again, so a task never runs in an image made from old files. The lock file doesn't change with their contents, only with the Dockerfile and the list itself.
+
 A build reaches the network by default, as `docker build` does. A recipe that needs nothing from it can say so, and is built with no network at all:
 
 ```lask

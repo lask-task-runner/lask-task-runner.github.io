@@ -62,6 +62,23 @@ E-IO-IMAGE-MISSING: image 'rancher/cowsay' (pinned as rancher/cowsay@sha256:5dab
 
 The lock pins the image, but this machine doesn't have it: a fresh clone, a new CI runner, or images removed with `docker image prune`. `lask sync` pulls it by the pinned digest.
 
+### "is not materialized"
+
+```text
+E-IO-IMAGE-MISSING: image for recipe 'Dockerfile' is not materialized; run 'lask sync'
+```
+
+The image comes from a Dockerfile, and this machine hasn't built it in its current form. The Dockerfile or a file in its `inputs` changed, you upgraded [to Lask 0.26](./migration/to-0.26), or it was never built here. Run `lask sync`.
+
+### `COPY` fails with "not found" during sync
+
+```text
+ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref ...: "/requirements.txt": not found
+note: a build is given only the files the recipe's 'inputs' name, as #./Dockerfile(inputs = ["package.json"]) (spec 10.2)
+```
+
+The Dockerfile copies a file that its environment doesn't list. Add it: `#./Dockerfile(inputs = ["requirements.txt"])`. The path is relative to the build context, which is the Dockerfile's directory unless `context` names another.
+
 ### "not found" during sync
 
 ```text
@@ -265,7 +282,15 @@ A task that uses `stdin` reads it to the end before it starts, so it can use wha
 E-MODULE-LOCK-STALE: the images in the lock file are out of date (--frozen)
 ```
 
-`main.lask` names an image that `lask.lock.json` doesn't pin. Run `lask sync` locally and commit the lock file.
+`main.lask` names an image that `lask.lock.json` doesn't pin, or a Dockerfile or its `inputs` list changed. Run `lask sync` locally and commit the lock file.
+
+With a function name, `--frozen` also reports images the function doesn't use:
+
+```text
+E-MODULE-LOCK-STALE: the lock file is out of date on images 'lint' does not use: Dockerfile (--frozen); run 'lask sync'
+```
+
+Run `lask sync` without a name: `lask sync lint` leaves the entries of the other images as they are, so it wouldn't fix this.
 
 ## Concurrency
 
