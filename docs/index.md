@@ -43,7 +43,7 @@ features:
 
 <div class="home-demo">
 
-<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask.jpg" aria-label="Lask in 60 seconds: tasks that agents write reach for files, keys, servers, the host and an attacker. Asked for a deploy task, an agent writes one line at a time, and each line changes the shape: the task becomes a function, and gets a type that lets production in and turns prod away. The project's bound closes around it, and when the task reaches for the host, lask check refuses it. The agent puts it in a pinned container instead, and the module is valid. Then every task is inside the bounds, where the places allowed are reached and the host, a key and the attacker are not. Lask: functions, types, bounds, containers.">
+<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask.jpg" aria-label="Lask in 60 seconds: tasks that agents write reach for files, keys, servers, the host and an attacker. Asked for a deploy task, an agent writes one line at a time, and each line changes the shape: the task becomes a function, and gets a type that lets production in and turns prod away. The project's bound closes around it, and when the task reaches for the host, lask check refuses it. The agent puts it in a pinned container instead, and the module is valid. Then every task is inside the bounds, where the places allowed are reached and the host, a key and the attacker are not. Lask: functions, types, bounds, containers. A prompt types lask run task, then retypes it as lask make it simple.">
   <source src="/media/lask.mp4" type="video/mp4">
 </video>
 
