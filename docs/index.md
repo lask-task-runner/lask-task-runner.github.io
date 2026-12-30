@@ -43,11 +43,11 @@ features:
 
 <div class="home-demo">
 
-<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask-agent.jpg" aria-label="Lask in 34 seconds: tasks that agents write reach for files, keys, servers, databases and an attacker, until a bound closes around them that lets only the project's files and a package registry through. Then the same in a real main.lask: an agent adds a preview task that runs npx vercel deploy on the host with a token, and lask check refuses it with six errors before anything runs. Then a dependency goes bad and sends the environment to an attacker: lask run test passes the tests, and the log ends with egress denied: collect.attacker.example:443. Lask: know what every task can reach, before it runs.">
-  <source src="/media/lask-agent.mp4" type="video/mp4">
+<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask.jpg" aria-label="Lask in 48 seconds: tasks that agents write reach for files, keys, servers, the host and an attacker. Asked for a deploy task, an agent writes one line at a time, and each line changes the shape: the task becomes a function, and gets a type that lets production in and turns prod away. The project's bound closes around it, and when the task reaches for the host, lask check refuses it. The agent puts it in a pinned container instead, and the module is valid. Then every task is inside the bounds, where the places allowed are reached and the host, a key and the attacker are not. Lask: functions, types, bounds, containers.">
+  <source src="/media/lask.mp4" type="video/mp4">
 </video>
 
-Lask in 34 seconds: a bound on what tasks may reach, an agent's task refused before anything runs, and a compromised dependency's upload refused while the tests pass. The project is [Agent bounds](/examples/agent-bounds), and the output is what Lask printed, shortened at the "…".
+Lask in 48 seconds: an agent writes a deploy task, `lask check` refuses it when it reaches for the host, and the agent puts it in a pinned container instead. The code and the errors are real, with the error shortened. [Agent bounds](/examples/agent-bounds) is a whole project to try this in.
 
 </div>
 
