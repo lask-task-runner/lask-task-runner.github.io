@@ -43,11 +43,11 @@ features:
 
 <div class="home-demo">
 
-<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask-agent.jpg" aria-label="The agent demo: in a project whose module is held within Sandboxed, a bound that names every kind of reach: a container, the project directory with .git and .env hidden, no volume, no published port, no secret and npm's registry only, an agent adds a preview task that runs npx vercel deploy on the host with a token in the command string, and lask check refuses it with six E-TYPE-WITHIN-EXCEEDED errors, for files, inbound, outbound, runs, secrets and volumes, before anything runs. Then a dependency is compromised and sends the environment to collect.attacker.example when loaded; lask run test passes the tests, and the log ends with egress denied: collect.attacker.example:443.">
+<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask-agent.jpg" aria-label="Lask in 34 seconds: tasks that agents write reach for files, keys, servers, databases and an attacker, until a bound closes around them that lets only the project's files and a package registry through. Then the same in a real main.lask: an agent adds a preview task that runs npx vercel deploy on the host with a token, and lask check refuses it with six errors before anything runs. Then a dependency goes bad and sends the environment to an attacker: lask run test passes the tests, and the log ends with egress denied: collect.attacker.example:443. Lask: know what every task can reach, before it runs.">
   <source src="/media/lask-agent.mp4" type="video/mp4">
 </video>
 
-What happens when an agent changes a task, in 30 seconds: a task that reaches for the host and a token is refused before anything runs, and a compromised dependency's upload is refused while the tests pass. The project is [Agent bounds](/examples/agent-bounds), and the output is what Lask printed.
+Lask in 34 seconds: a bound on what tasks may reach, an agent's task refused before anything runs, and a compromised dependency's upload refused while the tests pass. The project is [Agent bounds](/examples/agent-bounds), and the output is what Lask printed, shortened at the "…".
 
 </div>
 
@@ -103,15 +103,5 @@ E-CLI-USAGE: the argument --min-coverage is 0.8, which is not a Percent (it does
 ```
 
 [Your first real task file](/guide/first-task-file) builds a file like this step by step, [Core concepts](/guide/concepts#what-a-container-can-reach) covers `access` and `within`, [Security model](/guide/security) says what they protect against and what they do not, and [Refinement types](/reference/quick-reference#refinement-types) covers `where`.
-
-</div>
-
-<div class="home-demo">
-
-<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask-tour.jpg" aria-label="Lask in under a minute: tasks that agents now write, and that run anywhere and touch anything, become functions, get types that turn the wrong input away, go into pinned containers that are the same on every machine, and get bounds that let the project's files and a registry through and stop an attacker; then many functions combine into modules, with a pinned module from elsewhere, reaching the same places the tasks first touched, where the attacker, a secret and the Docker socket are refused, and gather into the Lask logo: Functions. Types. Containers. Bounds. lask make it safe.">
-  <source src="/media/lask-tour.mp4" type="video/mp4">
-</video>
-
-Lask in under a minute: from tasks that run anywhere and touch anything, to typed functions in pinned containers, with bounds on what they reach, combined into modules.
 
 </div>
