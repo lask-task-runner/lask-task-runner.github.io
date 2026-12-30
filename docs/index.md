@@ -43,11 +43,11 @@ features:
 
 <div class="home-demo">
 
-<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask.jpg" aria-label="Lask in 48 seconds: tasks that agents write reach for files, keys, servers, the host and an attacker. Asked for a deploy task, an agent writes one line at a time, and each line changes the shape: the task becomes a function, and gets a type that lets production in and turns prod away. The project's bound closes around it, and when the task reaches for the host, lask check refuses it. The agent puts it in a pinned container instead, and the module is valid. Then every task is inside the bounds, where the places allowed are reached and the host, a key and the attacker are not. Lask: functions, types, bounds, containers.">
+<video controls playsinline preload="metadata" width="1280" height="720" poster="/media/lask.jpg" aria-label="Lask in 60 seconds: tasks that agents write reach for files, keys, servers, the host and an attacker. Asked for a deploy task, an agent writes one line at a time, and each line changes the shape: the task becomes a function, and gets a type that lets production in and turns prod away. The project's bound closes around it, and when the task reaches for the host, lask check refuses it. The agent puts it in a pinned container instead, and the module is valid. Then every task is inside the bounds, where the places allowed are reached and the host, a key and the attacker are not. Lask: functions, types, bounds, containers.">
   <source src="/media/lask.mp4" type="video/mp4">
 </video>
 
-Lask in 48 seconds: an agent writes a deploy task, `lask check` refuses it when it reaches for the host, and the agent puts it in a pinned container instead. The code and the errors are real, with the error shortened. [Agent bounds](/examples/agent-bounds) is a whole project to try this in.
+Lask in 60 seconds: an agent writes a deploy task, `lask check` refuses it when it reaches for the host, and the agent puts it in a pinned container instead. The code and the errors are real, with the error shortened. [Agent bounds](/examples/agent-bounds) is a whole project to try this in.
 
 </div>
 
