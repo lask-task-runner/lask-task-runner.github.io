@@ -14,7 +14,7 @@ lask sync     # builds the images of your Dockerfiles again
 - [JSON that repeats a key](#json-may-not-repeat-a-key)
 - [a variadic function passed as a value](#a-variadic-function-passed-as-a-value)
 
-0.26 also fixes two security problems: a value in a command could be run by the shell in some places, and `lask check` could accept a function that reaches past its `within`. That is why it refuses some code that 0.25 accepted. Every version up to 0.25.0 is affected.
+0.26 also fixes two security problems: a value in a command could be run by the shell in some places, and `lask check` could accept a function that reaches past its `within`. That is why it refuses some code that 0.25 accepted. Every version up to 0.25.0 is affected; see the advisory, [GHSA-vqc5-gfv6-4xjp](https://github.com/lask-task-runner/lask/security/advisories/GHSA-vqc5-gfv6-4xjp).
 
 ## List the files a Dockerfile copies
 
