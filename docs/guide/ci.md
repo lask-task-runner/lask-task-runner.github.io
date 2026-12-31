@@ -70,8 +70,8 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: Install Lask
         env:
-          LASK_VERSION: v0.25.0
-          LASK_SHA256: 538e6f9e8c3b23b483f12b2e8f87d2cd0750eaffc42245bfc904218d02467d2d
+          LASK_VERSION: v0.26.0
+          LASK_SHA256: 32708c6a582ade192fd1af465d2f6f4a625fde59e65254c237e102a64283e7ed
         run: |
           curl -fsSL -o lask.tar.gz \
             "https://github.com/lask-task-runner/lask/releases/download/${LASK_VERSION}/lask-${LASK_VERSION}-linux-amd64.tar.gz"
@@ -87,7 +87,7 @@ jobs:
 
 Notes on the workflow:
 
-- **Release archives.** Release tags start with `v`, and the archive holds the single `lask` binary. GitHub records the `sha256` of each archive. The value above is for `v0.25.0` on `linux-amd64`; when you change the version, look up the new one with `gh release view <tag> --repo lask-task-runner/lask --json assets`, which lists each archive's `digest`. Other platforms' archives are on the [releases page](https://github.com/lask-task-runner/lask/releases).
+- **Release archives.** Release tags start with `v`, and the archive holds the single `lask` binary. GitHub records the `sha256` of each archive. The value above is for `v0.26.0` on `linux-amd64`; when you change the version, look up the new one with `gh release view <tag> --repo lask-task-runner/lask --json assets`, which lists each archive's `digest`. Other platforms' archives are on the [releases page](https://github.com/lask-task-runner/lask/releases).
 - **Actions pinned by commit.** A tag such as `@v4` can be moved to other code; a commit SHA can't. The comment keeps the version readable.
 - **Images are pulled on every run.** A fresh runner has no images, and `lask sync --frozen` pulls them each time, and builds those that come from a Dockerfile. Pick small images where you can, and name the task in a job that runs only one: `lask sync --frozen lint`.
 
